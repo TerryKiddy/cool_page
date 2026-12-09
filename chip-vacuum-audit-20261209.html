@@ -1,0 +1,850 @@
+<!doctype html>
+<!-- chip-vacuum-audit-20261209-v1 -->
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="generator" content="chip-vacuum-audit-20261209-v1">
+<title>筹码真真空 × 买前死代码验算台（72只主板关注池实测 · 2026-12-09）</title>
+<style>
+  :root {
+    --canvas: #F1F4F8;
+    --sheet: #FFFFFF;
+    --sheet-alt: #E8EEF5;
+    --ink: #101A26;
+    --ink-sec: #425468;
+    --ink-muted: #738598;
+    --line: #CFD9E5;
+    --line-strong: #9FB1C5;
+    --up: #C4322B;
+    --up-bg: rgba(196, 50, 43, 0.10);
+    --down: #157A54;
+    --down-bg: rgba(21, 122, 84, 0.10);
+    --vacuum: #0B7285;
+    --vacuum-bg: rgba(11, 114, 133, 0.10);
+    --wall: #B43B35;
+    --wall-bg: rgba(180, 59, 53, 0.14);
+    --warn: #9A5B13;
+    --warn-bg: rgba(154, 91, 19, 0.11);
+    --chip-bar: #6E8299;
+    --font-sans: "PingFang SC", "Hiragino Sans GB", -apple-system, BlinkMacSystemFont, "Microsoft YaHei", sans-serif;
+    --font-mono: "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+  }
+
+  [data-theme="dark"] {
+    --canvas: #0B1017;
+    --sheet: #121A24;
+    --sheet-alt: #1A2533;
+    --ink: #E6EDF5;
+    --ink-sec: #9FB0C3;
+    --ink-muted: #687B90;
+    --line: #233142;
+    --line-strong: #3B5068;
+    --up: #EE5A52;
+    --up-bg: rgba(238, 90, 82, 0.16);
+    --down: #32B383;
+    --down-bg: rgba(50, 179, 131, 0.16);
+    --vacuum: #38BDF8;
+    --vacuum-bg: rgba(56, 189, 248, 0.14);
+    --wall: #F0655B;
+    --wall-bg: rgba(240, 101, 91, 0.18);
+    --warn: #EAA84B;
+    --warn-bg: rgba(234, 168, 75, 0.16);
+    --chip-bar: #546A82;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+  body {
+    background: var(--canvas);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.58;
+    padding-bottom: 56px;
+  }
+  .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+  .container { max-width: 1340px; margin: 0 auto; padding: 0 20px; }
+
+  /* 顶部工程图签头 */
+  header.masthead {
+    background: var(--sheet);
+    border-bottom: 2px solid var(--ink);
+    padding: 22px 0 18px;
+    margin-bottom: 22px;
+  }
+  .masthead-grid {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .masthead h1 {
+    font-size: 24px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.28;
+    margin-bottom: 6px;
+  }
+  .masthead-sub {
+    color: var(--ink-sec);
+    font-size: 13.5px;
+    max-width: 82ch;
+  }
+  .masthead-meta {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 8px;
+  }
+  .stamp-bar {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .tag-pill {
+    display: inline-block;
+    padding: 2px 8px;
+    font-size: 12px;
+    border: 1px solid var(--line-strong);
+    background: var(--sheet-alt);
+    color: var(--ink-sec);
+  }
+  .btn-theme {
+    cursor: pointer;
+    border: 1px solid var(--line-strong);
+    background: var(--sheet);
+    color: var(--ink);
+    padding: 4px 10px;
+    font-size: 12px;
+    font-family: inherit;
+  }
+  .btn-theme:hover { background: var(--sheet-alt); }
+
+  /* 主视觉：交互式筹码层高剖面验算台 */
+  .workbench {
+    background: var(--sheet);
+    border: 1px solid var(--line-strong);
+    margin-bottom: 26px;
+  }
+  .wb-header {
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--line);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    background: var(--sheet-alt);
+  }
+  .wb-title { font-size: 15px; font-weight: 700; }
+  .stock-tabs {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .stock-btn {
+    cursor: pointer;
+    border: 1px solid var(--line-strong);
+    background: var(--sheet);
+    color: var(--ink-sec);
+    padding: 4px 10px;
+    font-size: 12.5px;
+    font-family: inherit;
+  }
+  .stock-btn:hover { color: var(--ink); border-color: var(--ink); }
+  .stock-btn.active {
+    background: var(--ink);
+    color: var(--sheet);
+    border-color: var(--ink);
+    font-weight: 600;
+  }
+
+  .wb-body {
+    display: grid;
+    grid-template-columns: 1.35fr 1fr;
+    border-top: none;
+  }
+  @media (max-width: 960px) {
+    .wb-body { grid-template-columns: 1fr; }
+  }
+  .wb-chart-pane {
+    padding: 16px 18px;
+    border-right: 1px solid var(--line);
+  }
+  @media (max-width: 960px) {
+    .wb-chart-pane { border-right: none; border-bottom: 1px solid var(--line); }
+  }
+  .wb-audit-pane {
+    padding: 16px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .verdict-banner {
+    padding: 10px 12px;
+    border-left: 4px solid var(--ink);
+    font-weight: 700;
+    font-size: 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  .verdict-banner.pass { background: var(--down-bg); border-left-color: var(--down); color: var(--down); }
+  .verdict-banner.reject { background: var(--up-bg); border-left-color: var(--up); color: var(--up); }
+  .verdict-banner.warn { background: var(--warn-bg); border-left-color: var(--warn); color: var(--warn); }
+
+  .sliders-box {
+    border: 1px solid var(--line);
+    padding: 10px 12px;
+    background: var(--canvas);
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  @media (max-width: 560px) {
+    .sliders-box { grid-template-columns: 1fr; }
+  }
+  .slider-row label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--ink-sec);
+    margin-bottom: 4px;
+  }
+  .slider-row input[type="range"] {
+    width: 100%;
+    accent-color: var(--vacuum);
+  }
+
+  .gate-list {
+    list-style: none;
+    border-top: 1px solid var(--line);
+  }
+  .gate-list li {
+    padding: 7px 0;
+    border-bottom: 1px solid var(--line);
+    font-size: 12.8px;
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .gate-k { color: var(--ink-sec); white-space: nowrap; }
+  .gate-v { text-align: right; font-weight: 500; }
+  .note-box {
+    font-size: 12.8px;
+    color: var(--ink-sec);
+    background: var(--sheet-alt);
+    padding: 10px 12px;
+    border-left: 3px solid var(--vacuum);
+  }
+
+  /* 章节通用样式 */
+  section.block {
+    background: var(--sheet);
+    border: 1px solid var(--line-strong);
+    margin-bottom: 26px;
+  }
+  .block-head {
+    padding: 13px 18px;
+    border-bottom: 1px solid var(--line);
+    background: var(--sheet-alt);
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .block-head h2 {
+    font-size: 16px;
+    font-weight: 700;
+  }
+  .block-head span {
+    font-size: 12.5px;
+    color: var(--ink-sec);
+  }
+
+  .table-scroll {
+    width: 100%;
+    overflow-x: auto;
+  }
+  table.data-tbl {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  table.data-tbl th {
+    text-align: left;
+    padding: 9px 12px;
+    border-bottom: 2px solid var(--line-strong);
+    color: var(--ink-sec);
+    font-weight: 600;
+    white-space: nowrap;
+    background: var(--sheet);
+  }
+  table.data-tbl td {
+    padding: 9px 12px;
+    border-bottom: 1px solid var(--line);
+    vertical-align: top;
+  }
+  table.data-tbl tr.clickable { cursor: pointer; }
+  table.data-tbl tr.clickable:hover { background: var(--sheet-alt); }
+  .num-r { text-align: right !important; }
+
+  .badge {
+    display: inline-block;
+    padding: 1px 6px;
+    font-size: 11.5px;
+    font-weight: 600;
+    border: 1px solid transparent;
+    white-space: nowrap;
+  }
+  .b-pass { color: var(--down); background: var(--down-bg); border-color: rgba(21,122,84,0.3); }
+  .b-reject { color: var(--up); background: var(--up-bg); border-color: rgba(196,50,43,0.3); }
+  .b-vac { color: var(--vacuum); background: var(--vacuum-bg); border-color: rgba(11,114,133,0.3); }
+  .b-warn { color: var(--warn); background: var(--warn-bg); border-color: rgba(154,91,19,0.3); }
+
+  /* 筛选工具栏 */
+  .filter-bar {
+    padding: 12px 18px;
+    border-bottom: 1px solid var(--line);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .tab-group { display: flex; gap: 6px; flex-wrap: wrap; }
+  .tab-btn {
+    cursor: pointer;
+    border: 1px solid var(--line-strong);
+    background: var(--sheet);
+    color: var(--ink-sec);
+    padding: 5px 11px;
+    font-size: 12.5px;
+    font-family: inherit;
+  }
+  .tab-btn.active {
+    background: var(--vacuum);
+    color: #fff;
+    border-color: var(--vacuum);
+    font-weight: 600;
+  }
+  .search-input {
+    border: 1px solid var(--line-strong);
+    background: var(--canvas);
+    color: var(--ink);
+    padding: 5px 10px;
+    font-size: 12.5px;
+    width: 220px;
+    font-family: inherit;
+  }
+
+  /* 三把硬锁底稿栏 */
+  .locks-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    border-top: none;
+  }
+  @media (max-width: 860px) {
+    .locks-grid { grid-template-columns: 1fr; }
+  }
+  .lock-col {
+    padding: 16px 18px;
+    border-right: 1px solid var(--line);
+  }
+  .lock-col:last-child { border-right: none; }
+  @media (max-width: 860px) {
+    .lock-col { border-right: none; border-bottom: 1px solid var(--line); }
+  }
+  .lock-col h3 { font-size: 14.5px; margin-bottom: 6px; }
+  .lock-col p { font-size: 13px; color: var(--ink-sec); }
+
+  footer {
+    margin-top: 28px;
+    color: var(--ink-muted);
+    font-size: 12px;
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+</style>
+</head>
+<body>
+
+<header class="masthead">
+  <div class="container masthead-grid">
+    <div>
+      <h1>筹码真真空 × 买前死代码验算台</h1>
+      <p class="masthead-sub">废除大模型口算赔率与 3 天短窗口假地板：以 250 日对数等比换手衰减筹码峰测定「头顶第一堵水泥墙」，强制止损置于 20 日真前低外侧并计入次日 0.25×ATR 滑点，对 72 只沪深主板关注池做无死角验算。</p>
+    </div>
+    <div class="masthead-meta">
+      <div class="stamp-bar">
+        <span class="tag-pill mono">截面: 2026-12-09 11:30 午盘</span>
+        <span class="tag-pill mono">硬门槛: 净 R:R ≥ 2.0 : 1</span>
+        <button class="btn-theme" id="themeBtn" type="button">切换暗色测绘图</button>
+      </div>
+      <span style="font-size:12px;color:var(--ink-muted)">仅限个人复盘与量化几何结构研究，不构成任何投资建议</span>
+    </div>
+  </div>
+</header>
+
+<main class="container">
+
+  <!-- 交互式筹码剖面与赔率验算器 -->
+  <section class="workbench" aria-label="筹码剖面实时验算台">
+    <div class="wb-header">
+      <div class="wb-title">250日对数筹码层高剖面仪（点击切换标的，拖动买价/止损实时重算第一阻力墙与真赔率）</div>
+      <div class="stock-tabs" id="featuredTabs"></div>
+    </div>
+    <div class="wb-body">
+      <div class="wb-chart-pane">
+        <svg id="profileSvg" viewBox="0 0 680 390" style="width:100%;height:auto;display:block;"></svg>
+      </div>
+      <div class="wb-audit-pane">
+        <div id="verdictBanner" class="verdict-banner pass"></div>
+        <div class="sliders-box">
+          <div class="slider-row">
+            <label><span>拟买入限价</span><strong class="mono" id="buyVal">--</strong></label>
+            <input type="range" id="buySlider" step="0.05">
+          </div>
+          <div class="slider-row">
+            <label><span>拟收盘硬止损</span><strong class="mono" id="stopVal">--</strong></label>
+            <input type="range" id="stopSlider" step="0.05">
+          </div>
+        </div>
+        <ul class="gate-list" id="gateList"></ul>
+        <div class="note-box" id="stockNote"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 四票错单还原 vs 真买点反解表 -->
+  <section class="block">
+    <div class="block-head">
+      <h2>复盘核心对照：四只焦点票「原口算假买点 vs 死代码反解真高赔率买点」</h2>
+      <span>左侧能否做出 ≥2:1，取决于「头顶第一堵筹码墙 − 脚下真前低」净高能否装下 3.2×ATR</span>
+    </div>
+    <div class="table-scroll">
+      <table class="data-tbl">
+        <thead>
+          <tr>
+            <th>标的 (午盘现价 / ATR14)</th>
+            <th>曾踩坑或原预埋单 (`trade_audit.py` 判决)</th>
+            <th>当前箱体左侧有解吗？</th>
+            <th>真实左侧合格买区 / 止损</th>
+            <th>真实右侧越墙真空买区 / 止损</th>
+            <th>账户实战动作</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="clickable" onclick="selectFeatured('sh600183')">
+            <td><strong>生益科技</strong> <span class="mono">600183</span><br><span class="mono" style="color:var(--ink-sec)">现 64.10 / ATR 4.99</span></td>
+            <td>预埋 <span class="mono">60.5 / &lt;55.0</span><br><span class="badge b-pass">✅ PASS 净 2.40 : 1</span></td>
+            <td><span class="badge b-pass">✅ 有解 (楼层 4.0×ATR)</span><br>62–71元为筹码真空谷</td>
+            <td class="mono"><strong>58.0 – 60.5</strong><br>止损 &lt; 55.0 (前低56.66外)</td>
+            <td>左侧赔率已够肥，无需追高</td>
+            <td><strong>周五头号主力</strong>：维持 G163 不变，跌入止跌优先打</td>
+          </tr>
+          <tr class="clickable" onclick="selectFeatured('sz002463')">
+            <td><strong>沪电股份</strong> <span class="mono">002463</span><br><span class="mono" style="color:var(--ink-sec)">现 78.25 / ATR 6.31</span></td>
+            <td>预埋 <span class="mono">75.0 / &lt;69.5</span><br><span class="badge b-reject">❌ REJECT 净 0.74 : 1</span><br><span style="font-size:12px;color:var(--ink-sec)">80.21压着26.6%筹码主峰</span></td>
+            <td><span class="badge b-reject">❌ 无解 (仅 1.47×ATR)</span><br>贴底72.1买最高仅 1.07:1</td>
+            <td class="mono">极值深坑 <strong>≤ 65.0</strong><br>止损 &lt; 59.0 (回2月大底64.98)</td>
+            <td class="mono">放量站稳 <strong>≥ 93.9</strong><br>止损 &lt; 87.6 (进95–130真空 4.7:1)</td>
+            <td><strong>拆掉半吊子夹层</strong>：放弃 72.5–75 窄夹层，不替套牢峰接盘</td>
+          </tr>
+          <tr class="clickable" onclick="selectFeatured('sh603986')">
+            <td><strong>兆易创新</strong> <span class="mono">603986</span><br><span class="mono" style="color:var(--ink-sec)">现 220.79 / ATR 15.09</span></td>
+            <td>12/07 <span class="mono">217.5 / &lt;204.0</span><br><span class="badge b-reject">❌ REJECT 净 1.58 : 1</span><br><span style="font-size:12px;color:var(--ink-sec)">204止损塞在194前低内部骗赔率</span></td>
+            <td><span class="badge b-reject">❌ 无解 (仅 1.44×ATR)</span><br>215.8与244.7双筹码山压顶</td>
+            <td class="mono">极端踩踏 <strong>≤ 179.0</strong><br>止损 &lt; 164.8 (净 2.05:1)</td>
+            <td class="mono">突破255后回踩 <strong>260–265</strong><br>止损 &lt; 249.8 (265→360纯真空 &gt;4.5:1)</td>
+            <td><strong>195–250泥潭彻底不碰</strong>：只等破180黄金坑或过260主升</td>
+          </tr>
+          <tr class="clickable" onclick="selectFeatured('sh601138')">
+            <td><strong>工业富联</strong> <span class="mono">601138</span><br><span class="mono" style="color:var(--ink-sec)">现 37.46 / ATR 2.40</span></td>
+            <td>12/02 追买 <span class="mono">44.43 / &lt;39.40</span><br><span class="badge b-reject">❌ REJECT 净 0.30 : 1</span><br><span style="font-size:12px;color:var(--ink-sec)">距真底35.01已涨+26.9%撞46顶</span></td>
+            <td><span class="badge b-warn">🟡 空仓已进正赔率区</span><br>但毛利仅7.0%代工黄牌</td>
+            <td class="mono">空仓客观区 <strong>35.5 – 38.0</strong><br>止损 &lt; 34.7 (对46.1顶净 2.54:1)</td>
+            <td>不适用（代工大盘股不做追高）</td>
+            <td><strong>已持400股不补亦不割地板</strong>：守死 &lt;36.0 底线，反抽 40.5–42 换轨</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 72只在册主板关注池全量扫描总榜 -->
+  <section class="block">
+    <div class="block-head">
+      <h2>72 只在册沪深主板关注池「真真空」全量扫描总榜</h2>
+      <span>点击带 📊 标记的行可切入顶部筹码剖面仪实时交互验算</span>
+    </div>
+    <div class="filter-bar">
+      <div class="tab-group" id="bucketTabs">
+        <button class="tab-btn active" data-bucket="core" type="button">精选真真空 (左侧 3+1 只 / 右侧 2 只)</button>
+        <button class="tab-btn" data-bucket="left_pass" type="button">左侧箱体真真空</button>
+        <button class="tab-btn" data-bucket="right_vac" type="button">右侧越峰大真空</button>
+        <button class="tab-btn" data-bucket="rejected" type="button">矮墙/基本面淘汰对照</button>
+        <button class="tab-btn" data-bucket="all" type="button">全部 72 只检索</button>
+      </div>
+      <input type="search" id="searchInput" class="search-input" placeholder="搜代码或名称 (如 600176 / 沪电)...">
+    </div>
+    <div class="table-scroll">
+      <table class="data-tbl">
+        <thead>
+          <tr>
+            <th>代码 / 名称</th>
+            <th class="num-r">午盘现价</th>
+            <th class="num-r">20日真底 → 首道阻力</th>
+            <th class="num-r">楼层净高</th>
+            <th class="num-r">左侧合格买区 (止损)</th>
+            <th class="num-r">右侧越峰触发</th>
+            <th class="num-r">PE(TTM) / Q3毛利</th>
+            <th>近三季单季扣非 (Q3环比)</th>
+            <th>死代码终审裁决</th>
+          </tr>
+        </thead>
+        <tbody id="scanTbody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 防坑三把硬锁 (R26) -->
+  <section class="block">
+    <div class="block-head">
+      <h2>R26 防坑三把硬锁（已写入核心规则本与 scripts/trade_audit.py）</h2>
+      <span>用物理时间隔离 + 代码硬阈值取代无效的盘后文字悔过</span>
+    </div>
+    <div class="locks-grid">
+      <div class="lock-col">
+        <h3>第一把锁：交易时段物理隔离 (09:15–15:00)</h3>
+        <p>凡开盘前不在 <code>_gates.md</code> 表内的个股，盘中聊得再兴奋也只准调研、最早 15:00 收盘后立项次日挂单；个股盘中严禁临时抬高买点限价吃卖一；止损到线当日严禁商量「补缺口摊平」或下移止损线（仅宽基 ETF 允许按既定≥8%网格盘中直买）。</p>
+      </div>
+      <div class="lock-col">
+        <h3>第二把锁：trade_audit.py 六关一票否决</h3>
+        <p>任何个股买点端上桌前必跑死代码：①拦截双创无权限代码；②打20/60日真距底涨幅（封杀3天短窗假地板，已弹≥22%右肩禁追）；③取近顶与250日首道筹码峰较近者算含滑点净赔率（&lt;2.0:1 直接拒单）；④止损禁塞进前低支撑内或窄于0.85×ATR；⑤加仓须拉开≥5%且≥1×ATR；⑥穿透三季扣非与毛利斜率。</p>
+      </div>
+      <div class="lock-col">
+        <h3>第三把锁：买前强制空头反证 + 公告排雷</h3>
+        <p>主动询问「现在买合适吗 / 怎么加码」时，首段禁止顺杆附和，必须先列 3 条空头死法反证（头顶套牢盘、未来48h财报/宏观雷、一线体感与公司真实收入结构是否错配）及近30日问询函/减持公告；占总股本 &lt;2% 的回购或员工持股一律禁吹「铁底」。</p>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <span>数据源：腾讯实时盘口 + 新浪前复权日线 + 东方财富单季扣非财报（截至 2026-12-09 11:30 CST）</span>
+    <span class="mono">build-id: chip-vacuum-audit-20261209-v1</span>
+  </footer>
+
+</main>
+
+<script>
+const FEATURED = [{"sym": "sh600183", "name": "生益科技", "tag": "左侧真真空·头号主力", "note": "62–71元为筹码低谷，首道套牢主峰远在76.70元（楼层高达4.0×ATR），60.5低吸净赔率2.40:1，Q1→Q3单季扣非+36%→+68%→+90%三连加速。", "price": 64.1, "pe": 20.44, "mv_yi": 1556.99, "atr": 4.99, "lo20": 56.66, "lo20_day": "2026-11-23", "hi20": 82.11, "hi60": 157.5, "post_res": 79.06, "swing25_res": 81.5, "default_buy": 60.5, "default_stop": 55.0, "peaks": [{"px": 61.01, "band_pct": 14.9}, {"px": 75.14, "band_pct": 21.2}], "bins": [[50.27, 0.0, 0.0], [51.02, 0.0, 0.0], [51.79, 0.01, 0.01], [52.57, 0.01, 0.01], [53.35, 0.01, 0.01], [54.16, 0.01, 0.01], [54.97, 0.02, 0.02], [55.79, 0.01, 0.12], [56.63, 0.45, 0.63], [57.48, 1.6, 1.51], [58.34, 2.41, 2.36], [59.22, 3.01, 2.86], [60.1, 3.01, 3.23], [61.01, 3.88, 3.46], [61.92, 3.07, 2.98], [62.85, 1.91, 2.31], [63.79, 2.34, 2.24], [64.75, 2.34, 2.34], [65.72, 2.35, 2.35], [66.71, 2.35, 2.29], [67.71, 2.11, 2.14], [68.72, 1.99, 2.24], [69.75, 2.85, 2.65], [70.8, 2.89, 2.88], [71.86, 2.89, 3.09], [72.94, 3.7, 3.46], [74.03, 3.57, 4.04], [75.14, 5.32, 4.63], [76.27, 4.31, 4.56], [77.41, 4.31, 3.97], [78.58, 2.95, 3.01], [79.75, 1.84, 1.83], [80.95, 0.71, 0.95], [82.17, 0.53, 0.49], [83.4, 0.17, 0.26], [84.65, 0.16, 0.2], [85.92, 0.31, 0.27], [87.21, 0.31, 0.31], [88.52, 0.31, 0.31], [89.84, 0.31, 0.27], [91.19, 0.16, 0.2], [92.56, 0.16, 0.15], [93.95, 0.12, 0.13], [95.36, 0.11, 0.11], [96.79, 0.12, 0.16], [98.24, 0.29, 0.34], [99.71, 0.66, 0.6], [101.21, 0.78, 0.76], [102.73, 0.8, 0.71], [104.27, 0.45, 0.52], [105.83, 0.4, 0.41], [107.42, 0.38, 0.38], [109.03, 0.37, 0.39], [110.66, 0.45, 0.43], [112.32, 0.43, 0.49]], "quarters": [{"date": "2026-03-31", "q_ded_yi": 10.83, "q_rev_yi": 81.41, "q_gm_pct": 28.1, "cum_gm_pct": 28.1, "qoq_pct": 36.2, "yoy_pct": 93.4}, {"date": "2026-06-30", "q_ded_yi": 18.25, "q_rev_yi": 108.84, "q_gm_pct": 32.63, "cum_gm_pct": 30.69, "qoq_pct": 68.5, "yoy_pct": 122.8}, {"date": "2026-09-30", "q_ded_yi": 34.72, "q_rev_yi": 141.82, "q_gm_pct": 41.63, "cum_gm_pct": 35.36, "qoq_pct": 90.2, "yoy_pct": 246.9}]}, {"sym": "sz002463", "name": "沪电股份", "tag": "矮墙夹层·反面教材", "note": "11月下旬以来在78–84元密集换手，80.21元压着26.6%流通筹码主峰，距71.77前低仅1.47×ATR；75元左侧买净赔率仅0.74:1，须退守≤65元老底或等站上93.9元右侧真空。", "price": 78.25, "pe": 22.5, "mv_yi": 1513.7, "atr": 6.31, "lo20": 71.77, "lo20_day": "2026-11-17", "hi20": 96.07, "hi60": 131.25, "post_res": 95.91, "swing25_res": 95.98, "default_buy": 75.0, "default_stop": 69.5, "peaks": [{"px": 81.04, "band_pct": 28.0}, {"px": 91.29, "band_pct": 19.5}], "bins": [[63.86, 0.0, 0.0], [64.82, 0.0, 0.0], [65.79, 0.0, 0.0], [66.78, 0.0, 0.0], [67.78, 0.0, 0.0], [68.79, 0.01, 0.01], [69.83, 0.01, 0.01], [70.87, 0.01, 0.17], [71.94, 0.66, 0.6], [73.02, 1.06, 1.04], [74.11, 1.38, 1.3], [75.22, 1.39, 1.61], [76.35, 2.3, 2.47], [77.5, 3.9, 3.71], [78.66, 4.74, 4.9], [79.84, 6.24, 5.77], [81.04, 5.86, 5.94], [82.25, 5.77, 5.71], [83.49, 5.42, 5.23], [84.74, 4.28, 4.09], [86.01, 2.39, 2.98], [87.3, 2.87, 2.75], [88.61, 2.86, 3.22], [89.94, 4.29, 4.03], [91.29, 4.67, 4.45], [92.66, 4.17, 4.12], [94.05, 3.47, 3.38], [95.46, 2.44, 2.14], [96.89, 0.21, 0.84], [98.34, 0.5, 0.5], [99.82, 0.76, 0.75], [101.31, 0.98, 0.96], [102.83, 1.13, 1.02], [104.38, 0.86, 0.96], [105.94, 1.0, 0.88], [107.53, 0.66, 0.77], [109.14, 0.77, 0.79], [110.78, 0.98, 1.03], [112.44, 1.39, 1.43], [114.13, 1.94, 1.79], [115.84, 1.88, 1.9], [117.58, 1.9, 1.95], [119.34, 2.11, 1.92], [121.13, 1.56, 1.76], [122.95, 1.83, 1.83], [124.79, 2.09, 1.97], [126.67, 1.87, 1.87], [128.57, 1.62, 1.52], [130.49, 0.97, 1.0], [132.45, 0.42, 0.54]], "quarters": [{"date": "2026-03-31", "q_ded_yi": 11.63, "q_rev_yi": 62.14, "q_gm_pct": 35.63, "cum_gm_pct": 35.63, "qoq_pct": 7.3, "yoy_pct": 56.1}, {"date": "2026-06-30", "q_ded_yi": 16.32, "q_rev_yi": 74.75, "q_gm_pct": 41.28, "cum_gm_pct": 38.72, "qoq_pct": 40.3, "yoy_pct": 81.5}, {"date": "2026-09-30", "q_ded_yi": 26.8, "q_rev_yi": 95.36, "q_gm_pct": 44.02, "cum_gm_pct": 40.9, "qoq_pct": 64.2, "yoy_pct": 159.4}]}, {"sym": "sh601138", "name": "工业富联", "tag": "12/02错单还原·现至支撑", "note": "12/02在44.43追入时距11/17真底35.01已涨+26.9%、头顶46.14近顶净赔率仅0.30:1；现跌回37.46已入空仓2.5:1支撑区，老仓不割地板、守<36.0等反抽40.5–42换轨。", "price": 37.46, "pe": 13.98, "mv_yi": 7433.6, "atr": 2.4, "lo20": 35.01, "lo20_day": "2026-11-17", "hi20": 46.49, "hi60": 66.7, "post_res": 46.14, "swing25_res": 46.14, "default_buy": 44.43, "default_stop": 39.4, "peaks": [{"px": 63.64, "band_pct": 22.4}], "bins": [[34.57, 0.0, 0.0], [35.08, 0.17, 0.13], [35.61, 0.17, 0.29], [36.15, 0.65, 0.63], [36.69, 1.03, 0.98], [37.24, 1.2, 1.12], [37.8, 1.04, 1.04], [38.36, 0.88, 0.83], [38.94, 0.52, 0.61], [39.52, 0.5, 0.57], [40.12, 0.74, 0.94], [40.72, 1.79, 1.49], [41.33, 1.64, 1.65], [41.95, 1.54, 1.44], [42.58, 1.04, 1.39], [43.22, 1.95, 1.83], [43.86, 2.38, 2.17], [44.52, 1.97, 1.94], [45.19, 1.45, 1.51], [45.87, 1.18, 1.24], [46.56, 1.16, 1.16], [47.25, 1.15, 1.19], [47.96, 1.28, 1.15], [48.68, 0.88, 0.99], [49.41, 0.9, 0.84], [50.15, 0.68, 0.74], [50.91, 0.68, 0.78], [51.67, 1.07, 1.0], [52.44, 1.17, 1.13], [53.23, 1.11, 1.17], [54.03, 1.29, 1.38], [54.84, 1.83, 1.72], [55.66, 1.92, 1.85], [56.5, 1.74, 1.67], [57.35, 1.28, 1.58], [58.21, 2.02, 2.09], [59.08, 3.03, 2.72], [59.96, 2.81, 2.93], [60.86, 3.08, 3.15], [61.78, 3.61, 3.87], [62.7, 5.18, 4.65], [63.64, 4.61, 4.76], [64.6, 4.62, 4.56], [65.57, 4.37, 4.35], [66.55, 4.02, 3.85], [67.55, 2.98, 3.27], [68.56, 3.09, 2.96], [69.59, 2.66, 2.65], [70.64, 2.18, 2.26], [71.69, 2.01, 2.06], [72.77, 2.03, 1.9], [73.86, 1.54, 1.61], [74.97, 1.34, 1.4], [76.09, 1.39, 1.35]], "quarters": [{"date": "2026-03-31", "q_ded_yi": 102.5, "q_rev_yi": 2510.78, "q_gm_pct": 7.35, "cum_gm_pct": 7.35, "qoq_pct": -18.2, "yoy_pct": 109.1}, {"date": "2026-06-30", "q_ded_yi": 127.35, "q_rev_yi": 3067.83, "q_gm_pct": 6.99, "cum_gm_pct": 7.15, "qoq_pct": 24.2, "yoy_pct": 88.2}, {"date": "2026-09-30", "q_ded_yi": 164.65, "q_rev_yi": 3835.54, "q_gm_pct": 6.99, "cum_gm_pct": 7.09, "qoq_pct": 29.3, "yoy_pct": 64.8}]}, {"sym": "sh603986", "name": "兆易创新", "tag": "双山压顶·等越峰真空", "note": "215.8元(18.2%)与244.7元(29.9%)两座筹码大山压顶且ATR达15.1元，194上方左侧无解（204止损属塞在194支撑内的假止损）；要么破179捡极值坑，要么放量过260打百元真空带。", "price": 220.79, "pe": 13.36, "mv_yi": 1554.3, "atr": 15.09, "lo20": 194.0, "lo20_day": "2026-11-26", "hi20": 273.68, "hi60": 413.43, "post_res": 252.69, "swing25_res": 272.83, "default_buy": 217.5, "default_stop": 204.0, "peaks": [{"px": 215.77, "band_pct": 18.2}, {"px": 222.29, "band_pct": 20.1}, {"px": 243.06, "band_pct": 28.2}], "bins": [[191.54, 0.0, 0.0], [194.41, 0.52, 0.74], [197.33, 1.93, 1.58], [200.29, 1.93, 1.93], [203.29, 1.93, 1.96], [206.34, 2.06, 2.03], [209.44, 2.06, 2.54], [212.58, 3.96, 3.55], [215.77, 4.22, 3.92], [219.01, 3.29, 3.88], [222.29, 4.71, 4.26], [225.63, 4.33, 4.23], [229.01, 3.53, 3.69], [232.44, 3.35, 3.25], [235.93, 2.76, 4.02], [239.47, 7.19, 5.92], [243.06, 6.53, 6.75], [246.71, 6.74, 6.25], [250.41, 4.99, 5.07], [254.16, 3.58, 3.9], [257.98, 3.44, 3.22], [261.85, 2.42, 2.52], [265.77, 1.81, 2.01], [269.76, 2.02, 2.11], [273.81, 2.61, 2.25], [277.91, 1.77, 1.98], [282.08, 1.77, 1.76], [286.31, 1.74, 1.7], [290.61, 1.54, 1.29], [294.97, 0.34, 0.6], [299.39, 0.18, 0.22], [303.88, 0.18, 0.18], [308.44, 0.18, 0.21], [313.07, 0.31, 0.25], [317.77, 0.22, 0.24], [322.53, 0.22, 0.2], [327.37, 0.12, 0.14], [332.28, 0.08, 0.1], [337.26, 0.1, 0.1], [342.32, 0.12, 0.11], [347.46, 0.12, 0.14], [352.67, 0.21, 0.25], [357.96, 0.48, 0.47], [363.33, 0.7, 0.63], [368.78, 0.65, 0.61], [374.31, 0.46, 0.59]], "quarters": [{"date": "2026-03-31", "q_ded_yi": 14.1, "q_rev_yi": 41.88, "q_gm_pct": 57.08, "cum_gm_pct": 57.08, "qoq_pct": 230.2, "yoy_pct": 529.5}, {"date": "2026-06-30", "q_ded_yi": 34.73, "q_rev_yi": 73.78, "q_gm_pct": 66.57, "cum_gm_pct": 63.13, "qoq_pct": 146.3, "yoy_pct": 981.9}, {"date": "2026-09-30", "q_ded_yi": 45.51, "q_rev_yi": 87.32, "q_gm_pct": 70.32, "cum_gm_pct": 66.22, "qoq_pct": 31.0, "yoy_pct": 813.9}]}, {"sym": "sh600176", "name": "中国巨石", "tag": "右侧越峰·+58%大真空", "note": "底部25.2–31.5挤满筹码左侧仅0.73×ATR不可接；但32.30上方至51.2元无任何>12%筹码主峰，一旦放量突破20日高32.30，上方一马平川（净赔率7.47:1，Q3毛利51.2%）。", "price": 27.89, "pe": 18.41, "mv_yi": 1116.47, "atr": 1.71, "lo20": 25.24, "lo20_day": "2026-11-23", "hi20": 32.3, "hi60": 51.18, "post_res": 31.9, "swing25_res": 31.9, "default_buy": 32.3, "default_stop": 30.2, "peaks": [{"px": 26.49, "band_pct": 19.8}, {"px": 28.11, "band_pct": 23.8}, {"px": 31.2, "band_pct": 21.1}], "bins": [[14.39, 0.0, 0.0], [14.6, 0.0, 0.0], [14.82, 0.0, 0.0], [15.04, 0.0, 0.0], [15.27, 0.0, 0.0], [15.5, 0.0, 0.0], [15.73, 0.0, 0.0], [15.97, 0.0, 0.0], [16.21, 0.0, 0.0], [16.45, 0.0, 0.0], [16.7, 0.0, 0.0], [16.95, 0.0, 0.0], [17.2, 0.0, 0.0], [17.46, 0.0, 0.0], [17.72, 0.0, 0.0], [17.99, 0.0, 0.0], [18.26, 0.0, 0.0], [18.53, 0.0, 0.0], [18.81, 0.0, 0.0], [19.09, 0.0, 0.0], [19.38, 0.0, 0.0], [19.67, 0.0, 0.0], [19.96, 0.0, 0.0], [20.26, 0.0, 0.0], [20.56, 0.0, 0.0], [20.87, 0.0, 0.0], [21.19, 0.0, 0.0], [21.5, 0.0, 0.0], [21.83, 0.0, 0.0], [22.15, 0.0, 0.0], [22.49, 0.0, 0.0], [22.82, 0.0, 0.0], [23.17, 0.0, 0.0], [23.51, 0.0, 0.0], [23.87, 0.0, 0.0], [24.22, 0.0, 0.0], [24.59, 0.0, 0.0], [24.96, 0.0, 0.38], [25.33, 1.53, 1.44], [25.71, 2.71, 2.69], [26.1, 3.82, 3.81], [26.49, 4.87, 4.49], [26.88, 4.39, 4.42], [27.29, 4.04, 4.33], [27.7, 4.86, 4.73], [28.11, 5.17, 5.15], [28.53, 5.39, 5.08], [28.96, 4.38, 4.63], [29.4, 4.36, 4.03], [29.84, 3.03, 3.39], [30.29, 3.15, 3.67], [30.74, 5.36, 4.81], [31.2, 5.36, 5.1], [31.67, 4.32, 4.24], [32.14, 2.95, 2.73], [32.63, 0.71, 1.22], [33.12, 0.51, 0.7], [33.61, 1.05, 0.91], [34.12, 1.05, 1.08], [34.63, 1.18, 1.15], [35.15, 1.19, 1.11], [35.67, 0.89, 0.89], [36.21, 0.6, 0.67], [36.75, 0.6, 0.62], [37.3, 0.67, 0.72], [37.86, 0.95, 0.98], [38.43, 1.33, 1.26], [39.01, 1.41, 1.31], [39.59, 1.09, 1.12], [40.19, 0.86, 0.92], [40.79, 0.84, 0.96], [41.4, 1.28, 1.18], [42.02, 1.31, 1.37], [42.65, 1.58, 1.49], [43.29, 1.47, 1.57], [43.94, 1.74, 1.66], [44.6, 1.67, 1.63], [45.27, 1.43, 1.47], [45.95, 1.33, 1.27], [46.64, 0.98, 1.05], [47.34, 0.9, 0.82], [48.05, 0.5, 0.52], [48.77, 0.18, 0.26], [49.5, 0.19, 0.18], [50.24, 0.18, 0.19], [51.0, 0.19, 0.14], [51.76, 0.02, 0.06], [52.54, 0.02, 0.02], [53.33, 0.03, 0.02], [54.13, 0.03, 0.03], [54.94, 0.03, 0.03]], "quarters": [{"date": "2026-03-31", "q_ded_yi": 12.76, "q_rev_yi": 52.82, "q_gm_pct": 39.64, "cum_gm_pct": 39.64, "qoq_pct": 46.8, "yoy_pct": 71.5}, {"date": "2026-06-30", "q_ded_yi": 16.32, "q_rev_yi": 58.77, "q_gm_pct": 44.39, "cum_gm_pct": 42.14, "qoq_pct": 27.9, "yoy_pct": 70.5}, {"date": "2026-09-30", "q_ded_yi": 24.06, "q_rev_yi": 69.19, "q_gm_pct": 51.24, "cum_gm_pct": 45.62, "qoq_pct": 47.4, "yoy_pct": 164.1}]}, {"sym": "sh600522", "name": "中天科技", "tag": "右侧越峰·海缆光网真空", "note": "底部20.6–24.0密集换手左侧无解；但越过24.30近顶后上方至38.5元为纯筹码真空区，净赔率7.86:1，扣净现金主业PE约13x。", "price": 22.4, "pe": 16.75, "mv_yi": 764.5, "atr": 1.22, "lo20": 20.57, "lo20_day": "2026-11-26", "hi20": 25.29, "hi60": 38.48, "post_res": 24.82, "swing25_res": 24.99, "default_buy": 24.3, "default_stop": 22.8, "peaks": [{"px": 22.01, "band_pct": 20.0}, {"px": 24.07, "band_pct": 35.8}], "bins": [[15.4, 0.0, 0.0], [15.63, 0.0, 0.0], [15.86, 0.0, 0.0], [16.1, 0.0, 0.0], [16.34, 0.0, 0.0], [16.59, 0.0, 0.0], [16.84, 0.0, 0.0], [17.09, 0.0, 0.0], [17.34, 0.0, 0.0], [17.6, 0.0, 0.0], [17.87, 0.0, 0.0], [18.14, 0.0, 0.0], [18.41, 0.0, 0.0], [18.69, 0.0, 0.0], [18.97, 0.0, 0.0], [19.25, 0.0, 0.0], [19.54, 0.0, 0.0], [19.83, 0.0, 0.0], [20.13, 0.0, 0.1], [20.43, 0.4, 0.48], [20.74, 1.12, 1.07], [21.05, 1.64, 1.73], [21.36, 2.5, 2.53], [21.68, 3.49, 3.79], [22.01, 5.69, 4.92], [22.34, 4.79, 4.71], [22.68, 3.56, 4.53], [23.02, 6.22, 5.38], [23.36, 5.55, 5.96], [23.71, 6.53, 6.9], [24.07, 8.97, 8.06], [24.43, 7.78, 7.87], [24.79, 6.93, 5.65], [25.17, 0.94, 2.27], [25.54, 0.25, 0.6], [25.93, 0.96, 0.97], [26.32, 1.7, 1.52], [26.71, 1.72, 1.64], [27.11, 1.4, 1.51], [27.52, 1.53, 1.43], [27.93, 1.27, 1.44], [28.35, 1.69, 1.46], [28.77, 1.21, 1.26], [29.21, 0.93, 0.86], [29.64, 0.39, 0.55], [30.09, 0.5, 0.48], [30.54, 0.52, 0.52], [31.0, 0.56, 0.64], [31.46, 0.93, 0.85], [31.94, 1.0, 0.96], [32.41, 0.92, 1.07], [32.9, 1.44, 1.43], [33.39, 1.92, 1.78], [33.9, 1.82, 1.83], [34.4, 1.78, 1.77], [34.92, 1.69, 1.78], [35.44, 1.96, 1.86], [35.98, 1.84, 1.82], [36.51, 1.65, 1.53], [37.06, 0.98, 0.97], [37.62, 0.28, 0.45], [38.18, 0.28, 0.28], [38.76, 0.28, 0.21], [39.34, 0.01, 0.08], [39.93, 0.01, 0.01], [40.53, 0.02, 0.02], [41.13, 0.02, 0.02], [41.75, 0.02, 0.02]], "quarters": [{"date": "2026-03-31", "q_ded_yi": 8.25, "q_rev_yi": 131.42, "q_gm_pct": 15.58, "cum_gm_pct": 15.58, "qoq_pct": 46.0, "yoy_pct": 38.2}, {"date": "2026-06-30", "q_ded_yi": 13.87, "q_rev_yi": 177.97, "q_gm_pct": 17.14, "cum_gm_pct": 16.48, "qoq_pct": 68.1, "yoy_pct": 59.2}, {"date": "2026-09-30", "q_ded_yi": 15.78, "q_rev_yi": 175.01, "q_gm_pct": 18.88, "cum_gm_pct": 17.35, "qoq_pct": 13.8, "yoy_pct": 133.8}]}, {"sym": "sz002156", "name": "通富微电", "tag": "左侧远端深坑备选", "note": "现价43.12正顶在44.46重筹码峰（占41.1%）下方，现价买赔率极差；若随大盘深洗回35.9–37.5底部，中间38–43腾出急拉真空，净赔率恢复至2.04:1。", "price": 43.12, "pe": 20.1, "mv_yi": 687.25, "atr": 2.84, "lo20": 35.89, "lo20_day": "2026-11-26", "hi20": 50.49, "hi60": 66.07, "post_res": 46.02, "swing25_res": 49.42, "default_buy": 37.5, "default_stop": 34.8, "peaks": [{"px": 44.46, "band_pct": 41.1}], "bins": [[34.52, 0.0, 0.0], [35.03, 0.0, 0.0], [35.56, 0.0, 0.27], [36.09, 1.07, 1.05], [36.64, 2.06, 1.81], [37.18, 2.06, 2.06], [37.74, 2.06, 1.95], [38.31, 1.63, 1.74], [38.88, 1.63, 1.92], [39.47, 2.79, 2.5], [40.06, 2.79, 2.9], [40.66, 3.26, 3.47], [41.27, 4.56, 4.09], [41.89, 3.99, 4.55], [42.52, 5.63, 5.86], [43.15, 8.17, 7.63], [43.8, 8.54, 8.56], [44.46, 8.98, 8.89], [45.13, 9.05, 8.37], [45.8, 6.39, 6.5], [46.49, 4.19, 4.28], [47.19, 2.35, 2.65], [47.89, 1.69, 1.88], [48.61, 1.79, 1.72], [49.34, 1.58, 1.56], [50.08, 1.28, 1.25], [50.83, 0.86, 0.79], [51.6, 0.17, 0.34], [52.37, 0.17, 0.22], [53.16, 0.39, 0.34], [53.95, 0.4, 0.38], [54.76, 0.33, 0.33], [55.58, 0.25, 0.31], [56.42, 0.41, 0.42], [57.26, 0.59, 0.61], [58.12, 0.85, 0.8], [58.99, 0.93, 0.92], [59.88, 0.97, 0.98], [60.78, 1.02, 1.01], [61.69, 1.02, 1.0], [62.61, 0.93, 0.92], [63.55, 0.81, 0.82], [64.51, 0.71, 0.69], [65.47, 0.52, 0.49], [66.46, 0.23, 0.26], [67.45, 0.07, 0.11], [68.47, 0.08, 0.1], [69.49, 0.17, 0.14], [70.54, 0.12, 0.14]], "quarters": [{"date": "2026-03-31", "q_ded_yi": 1.72, "q_rev_yi": 74.82, "q_gm_pct": 13.32, "cum_gm_pct": 13.32, "qoq_pct": 173.0, "yoy_pct": 65.4}, {"date": "2026-06-30", "q_ded_yi": 5.76, "q_rev_yi": 85.59, "q_gm_pct": 17.31, "cum_gm_pct": 15.45, "qoq_pct": 234.9, "yoy_pct": 82.3}, {"date": "2026-09-30", "q_ded_yi": 6.3, "q_rev_yi": 88.44, "q_gm_pct": 16.68, "cum_gm_pct": 15.89, "qoq_pct": 9.4, "yoy_pct": 76.0}]}, {"sym": "sh603501", "name": "豪威集团", "tag": "量化过闸·公告排雷暂缓", "note": "跳空暴跌在74–84砸出真空（净赔率2.06:1，Q3扣非+54%）；但R26公告核查确认系12/05收购镭芯光电当场收上交所监管问询函所致，问询回复落地前不接治理飞刀。", "price": 73.98, "pe": 29.72, "mv_yi": 931.27, "atr": 4.28, "lo20": 70.9, "lo20_day": "2026-12-08", "hi20": 90.54, "hi60": 90.54, "post_res": null, "swing25_res": 89.32, "default_buy": 73.98, "default_stop": 69.8, "peaks": [{"px": 84.81, "band_pct": 37.1}, {"px": 101.4, "band_pct": 12.9}], "bins": [[69.88, 0.0, 0.0], [70.93, 0.78, 0.66], [71.99, 1.1, 1.02], [73.07, 1.1, 1.13], [74.17, 1.22, 1.1], [75.28, 0.86, 1.15], [76.41, 1.66, 1.7], [77.56, 2.63, 2.45], [78.72, 2.87, 2.94], [79.9, 3.4, 3.72], [81.1, 5.21, 5.36], [82.32, 7.64, 6.97], [83.55, 7.38, 7.44], [84.81, 7.36, 7.6], [86.08, 8.3, 7.59], [87.37, 6.39, 6.66], [88.68, 5.57, 5.6], [90.01, 4.87, 4.64], [91.36, 3.25, 3.5], [92.73, 2.63, 2.57], [94.12, 1.77, 1.95], [95.53, 1.64, 1.62], [96.97, 1.44, 1.68], [98.42, 2.18, 2.16], [99.9, 2.85, 2.66], [101.4, 2.76, 2.77], [102.92, 2.72, 2.64], [104.46, 2.37, 2.33], [106.03, 1.87, 1.94], [107.62, 1.67, 1.56], [109.23, 1.01, 1.09], [110.87, 0.68, 0.76], [112.53, 0.69, 0.59], [114.22, 0.29, 0.36], [115.94, 0.17, 0.22], [117.67, 0.26, 0.2], [119.44, 0.12, 0.16], [121.23, 0.15, 0.14], [123.05, 0.14, 0.16], [124.9, 0.19, 0.18], [126.77, 0.2, 0.22]], "quarters": [{"date": "2026-03-31", "q_ded_yi": 6.16, "q_rev_yi": 64.14, "q_gm_pct": 29.38, "cum_gm_pct": 29.38, "qoq_pct": -27.4, "yoy_pct": -27.4}, {"date": "2026-06-30", "q_ded_yi": 6.27, "q_rev_yi": 76.11, "q_gm_pct": 28.27, "cum_gm_pct": 28.78, "qoq_pct": 1.8, "yoy_pct": -43.2}, {"date": "2026-09-30", "q_ded_yi": 9.64, "q_rev_yi": 81.24, "q_gm_pct": 30.0, "cum_gm_pct": 29.23, "qoq_pct": 53.7, "yoy_pct": -13.1}]}, {"sym": "sz000933", "name": "神火股份", "tag": "高赔率但与紫金同因子", "note": "22–25.5为筹码低谷，首峰在25.95（净赔率3.20:1，PE仅6.0x）；但账户已持4.66万紫金矿业重仓有色周期，按同源风险不叠仓原则冻结。", "price": 21.46, "pe": 6.03, "mv_yi": 482.64, "atr": 0.75, "lo20": 20.71, "lo20_day": "2026-11-25", "hi20": 24.73, "hi60": 29.06, "post_res": 21.94, "swing25_res": 26.25, "default_buy": 21.5, "default_stop": 20.3, "peaks": [{"px": 21.7, "band_pct": 21.5}, {"px": 25.95, "band_pct": 43.3}], "bins": [[20.45, 0.0, 0.0], [20.75, 1.82, 1.98], [21.07, 4.28, 3.75], [21.38, 4.61, 4.95], [21.7, 6.32, 5.37], [22.03, 4.24, 4.22], [22.36, 2.09, 2.37], [22.69, 1.06, 1.29], [23.03, 0.95, 1.1], [23.38, 1.44, 1.45], [23.73, 1.96, 1.87], [24.09, 2.13, 2.33], [24.45, 3.11, 2.98], [24.81, 3.56, 4.04], [25.19, 5.94, 6.4], [25.56, 10.14, 9.37], [25.95, 11.27, 10.34], [26.34, 8.67, 8.96], [26.73, 7.23, 7.22], [27.13, 5.75, 5.5], [27.54, 3.25, 3.67], [27.95, 2.43, 2.35], [28.37, 1.27, 1.47], [28.8, 0.9, 0.93], [29.23, 0.64, 0.67], [29.67, 0.51, 0.58], [30.11, 0.67, 0.64], [30.56, 0.73, 0.72], [31.02, 0.74, 0.68], [31.49, 0.51, 0.53], [31.96, 0.35, 0.37], [32.44, 0.28, 0.28], [32.93, 0.23, 0.25], [33.42, 0.26, 0.24], [33.92, 0.2, 0.2], [34.43, 0.14, 0.14], [34.95, 0.1, 0.11], [35.47, 0.09, 0.08], [36.0, 0.06, 0.06], [36.54, 0.04, 0.04]], "quarters": [{"date": "2026-03-31", "q_ded_yi": 22.72, "q_rev_yi": 124.09, "q_gm_pct": 33.48, "cum_gm_pct": 33.48, "qoq_pct": 358.1, "yoy_pct": 217.8}, {"date": "2026-06-30", "q_ded_yi": 25.14, "q_rev_yi": 123.82, "q_gm_pct": 38.87, "cum_gm_pct": 36.17, "qoq_pct": 10.7, "yoy_pct": 94.1}, {"date": "2026-09-30", "q_ded_yi": 26.99, "q_rev_yi": 130.45, "q_gm_pct": 39.01, "cum_gm_pct": 37.15, "qoq_pct": 7.4, "yoy_pct": 72.0}]}, {"sym": "sh600487", "name": "亨通光电", "tag": "矮墙卡死·首波已急拉", "note": "Q3单季扣非29.97亿(+48%)极硬，但38.67元即压着首道筹码主峰，距33.88前低楼层仅1.84×ATR，当前箱体左侧做不出2:1净赔率。", "price": 38.31, "pe": 14.61, "mv_yi": 944.87, "atr": 2.6, "lo20": 33.88, "lo20_day": "2026-11-26", "hi20": 46.9, "hi60": 76.35, "post_res": 43.85, "swing25_res": 46.23, "default_buy": 36.5, "default_stop": 33.6, "peaks": [{"px": 38.67, "band_pct": 23.0}, {"px": 42.91, "band_pct": 32.6}], "bins": [[19.21, 0.0, 0.0], [19.49, 0.0, 0.0], [19.79, 0.0, 0.0], [20.08, 0.0, 0.0], [20.38, 0.0, 0.0], [20.69, 0.0, 0.0], [21.0, 0.0, 0.0], [21.32, 0.0, 0.0], [21.63, 0.0, 0.0], [21.96, 0.0, 0.0], [22.29, 0.0, 0.0], [22.62, 0.0, 0.0], [22.96, 0.0, 0.0], [23.31, 0.0, 0.0], [23.66, 0.0, 0.0], [24.01, 0.0, 0.0], [24.37, 0.0, 0.0], [24.74, 0.0, 0.0], [25.11, 0.0, 0.0], [25.48, 0.0, 0.0], [25.87, 0.0, 0.0], [26.26, 0.0, 0.0], [26.65, 0.0, 0.0], [27.05, 0.0, 0.0], [27.45, 0.0, 0.0], [27.87, 0.0, 0.0], [28.28, 0.0, 0.0], [28.71, 0.0, 0.0], [29.14, 0.0, 0.0], [29.58, 0.0, 0.0], [30.02, 0.0, 0.0], [30.47, 0.0, 0.0], [30.93, 0.0, 0.0], [31.39, 0.0, 0.0], [31.86, 0.0, 0.0], [32.34, 0.0, 0.0], [32.82, 0.0, 0.0], [33.32, 0.0, 0.14], [33.82, 0.56, 0.53], [34.32, 1.01, 1.14], [34.84, 1.98, 1.73], [35.36, 1.98, 1.95], [35.89, 1.86, 2.0], [36.43, 2.33, 2.39], [36.98, 3.06, 3.33], [37.53, 4.85, 4.28], [38.09, 4.34, 4.63], [38.67, 4.97, 4.69], [39.25, 4.48, 4.57], [39.83, 4.37, 4.04], [40.43, 2.92, 3.65], [41.04, 4.39, 4.12], [41.65, 4.76, 5.4], [42.28, 7.71, 6.9], [42.91, 7.41, 7.61], [43.56, 7.89, 7.01], [44.21, 4.83, 4.91], [44.87, 2.07, 2.7], [45.55, 1.83, 1.77], [46.23, 1.35, 1.51], [46.92, 1.52, 1.32], [47.63, 0.89, 1.1], [48.34, 1.11, 0.99], [49.07, 0.84, 1.07], [49.8, 1.47, 1.28], [50.55, 1.34, 1.38], [51.31, 1.35, 1.3], [52.08, 1.15, 1.18], [52.86, 1.06, 0.84], [53.65, 0.1, 0.37], [54.46, 0.21, 0.22], [55.27, 0.37, 0.31], [56.1, 0.3, 0.33], [56.94, 0.35, 0.34], [57.8, 0.35, 0.29], [58.67, 0.1, 0.17], [59.55, 0.13, 0.14], [60.44, 0.18, 0.18], [61.34, 0.23, 0.27], [62.26, 0.46, 0.41], [63.2, 0.49, 0.52], [64.15, 0.65, 0.61]], "quarters": [{"date": "2026-03-31", "q_ded_yi": 11.33, "q_rev_yi": 177.91, "q_gm_pct": 15.98, "cum_gm_pct": 15.98, "qoq_pct": 401.3, "yoy_pct": 107.5}, {"date": "2026-06-30", "q_ded_yi": 20.18, "q_rev_yi": 242.35, "q_gm_pct": 17.35, "cum_gm_pct": 16.77, "qoq_pct": 78.1, "yoy_pct": 96.9}, {"date": "2026-09-30", "q_ded_yi": 29.97, "q_rev_yi": 223.41, "q_gm_pct": 24.72, "cum_gm_pct": 19.53, "qoq_pct": 48.5, "yoy_pct": 289.7}]}, {"sym": "sz001309", "name": "德明利", "tag": "毛利连降两季·淘汰", "note": "表观PE仅5.9x，但单季毛利率57.4%→38.8%→32.9%连续两季下滑，且182.5元压着26.7%套牢峰，贴底买净赔率1.97:1未过2.0硬闸。", "price": 175.93, "pe": 5.91, "mv_yi": 558.72, "atr": 11.78, "lo20": 154.01, "lo20_day": "2026-11-26", "hi20": 216.0, "hi60": 305.46, "post_res": 198.42, "swing25_res": 210.36, "default_buy": 154.0, "default_stop": 142.5, "peaks": [{"px": 182.51, "band_pct": 26.7}, {"px": 193.71, "band_pct": 33.6}], "bins": [[133.51, 0.0, 0.0], [135.51, 0.0, 0.0], [137.54, 0.0, 0.0], [139.61, 0.0, 0.0], [141.7, 0.0, 0.0], [143.83, 0.0, 0.0], [145.98, 0.0, 0.0], [148.17, 0.0, 0.0], [150.4, 0.0, 0.0], [152.65, 0.0, 0.2], [154.94, 0.79, 0.91], [157.27, 2.06, 1.74], [159.62, 2.06, 2.19], [162.02, 2.6, 2.27], [164.45, 1.81, 2.14], [166.92, 2.35, 2.59], [169.42, 3.85, 3.64], [171.96, 4.52, 4.36], [174.54, 4.54, 4.48], [177.16, 4.3, 4.86], [179.82, 6.3, 5.85], [182.51, 6.48, 6.14], [185.25, 5.31, 5.35], [188.03, 4.3, 5.94], [190.85, 9.84, 7.77], [193.71, 7.09, 7.78], [196.62, 7.09, 6.64], [199.57, 5.27, 5.47], [202.56, 4.25, 3.9], [205.6, 1.85, 2.31], [208.68, 1.31, 1.38], [211.81, 1.05, 1.18], [214.99, 1.29, 1.04], [218.22, 0.52, 0.8], [221.49, 0.86, 0.77], [224.81, 0.84, 0.84], [228.18, 0.83, 0.8], [231.61, 0.72, 0.74], [235.08, 0.68, 0.68], [238.61, 0.62, 0.61], [242.19, 0.51, 0.53], [245.82, 0.5, 0.47], [249.51, 0.38, 0.39], [253.25, 0.33, 0.3], [257.05, 0.18, 0.23], [260.9, 0.24, 0.19], [264.82, 0.1, 0.13], [268.79, 0.07, 0.09], [272.82, 0.11, 0.12], [276.91, 0.21, 0.21], [281.07, 0.31, 0.29], [285.28, 0.32, 0.33], [289.56, 0.38, 0.35], [293.91, 0.31, 0.3]], "quarters": [{"date": "2026-03-31", "q_ded_yi": 33.34, "q_rev_yi": 75.38, "q_gm_pct": 57.42, "cum_gm_pct": 57.42, "qoq_pct": 363.7}, {"date": "2026-06-30", "q_ded_yi": 26.32, "q_rev_yi": 93.72, "q_gm_pct": 38.84, "cum_gm_pct": 47.12, "qoq_pct": -21.1}, {"date": "2026-09-30", "q_ded_yi": 27.26, "q_rev_yi": 116.45, "q_gm_pct": 32.89, "cum_gm_pct": 41.32, "qoq_pct": 3.6, "yoy_pct": 3686.1}]}, {"sym": "sh601899", "name": "紫金矿业", "tag": "现持第一重仓·封顶持有", "note": "现持1,900股（市值4.66万）已封顶停加，下方不设价格止损；24.4元即为近期密集筹码峰，耐心等放量大涨≥27.95(G138)或32元(G129)分批兑现。", "price": 24.59, "pe": 9.15, "mv_yi": 6538.68, "atr": 1.04, "lo20": 22.56, "lo20_day": "2026-11-20", "hi20": 27.95, "hi60": 34.53, "post_res": 25.0, "swing25_res": 29.71, "default_buy": 24.59, "default_stop": 22.3, "peaks": [{"px": 24.36, "band_pct": 16.2}, {"px": 27.44, "band_pct": 16.3}, {"px": 29.56, "band_pct": 18.5}, {"px": 31.84, "band_pct": 18.2}, {"px": 33.79, "band_pct": 20.4}], "bins": [[22.27, 0.0, 0.0], [22.61, 0.73, 0.72], [22.95, 1.42, 1.42], [23.29, 2.11, 1.96], [23.64, 2.18, 2.57], [24.0, 3.82, 3.41], [24.36, 3.84, 3.81], [24.72, 3.73, 3.49], [25.09, 2.66, 2.6], [25.47, 1.36, 1.66], [25.85, 1.27, 1.4], [26.24, 1.73, 1.79], [26.63, 2.44, 2.51], [27.03, 3.43, 3.23], [27.44, 3.61, 3.59], [27.85, 3.69, 3.53], [28.27, 3.13, 3.26], [28.69, 3.09, 3.37], [29.12, 4.19, 3.84], [29.56, 3.92, 4.0], [30.0, 3.98, 3.79], [30.45, 3.28, 3.25], [30.91, 2.48, 2.95], [31.37, 3.57, 3.56], [31.84, 4.61, 4.1], [32.32, 3.6, 3.94], [32.8, 3.95, 4.05], [33.3, 4.71, 4.52], [33.79, 4.72, 4.6], [34.3, 4.26, 3.99], [34.82, 2.74, 2.77], [35.34, 1.37, 1.49], [35.87, 0.5, 0.73], [36.41, 0.57, 0.53], [36.95, 0.5, 0.55], [37.51, 0.61, 0.6], [38.07, 0.66, 0.61], [38.64, 0.52, 0.51], [39.22, 0.32, 0.33], [39.81, 0.17, 0.2], [40.41, 0.16, 0.16], [41.01, 0.16, 0.15], [41.63, 0.12, 0.11], [42.25, 0.04, 0.06]], "quarters": [{"date": "2026-03-31", "q_ded_yi": 184.59, "q_rev_yi": 984.98, "q_gm_pct": 36.33, "cum_gm_pct": 36.33, "qoq_pct": 11.2, "yoy_pct": 86.8}, {"date": "2026-06-30", "q_ded_yi": 195.76, "q_rev_yi": 956.81, "q_gm_pct": 39.21, "cum_gm_pct": 37.75, "qoq_pct": 6.1, "yoy_pct": 66.7}, {"date": "2026-09-30", "q_ded_yi": 178.08, "q_rev_yi": 892.74, "q_gm_pct": 39.93, "cum_gm_pct": 38.44, "qoq_pct": -9.0, "yoy_pct": 42.4}]}];
+const TABLE_ROWS = [{"sym": "sh600026", "code": "600026", "name": "中远海能", "price": 17.24, "pe": 10.83, "mv_yi": 943.24, "atr": 0.67, "lo20": 15.81, "lo20_day": "2026-12-04", "ceil_floor": 16.84, "room_atr": 1.53, "left_zone": "无解", "left_stop": null, "left_rr": null, "dist_left_pct": null, "right_trig": null, "right_rr": null, "q_ded": 28.23, "q_qoq": 17.7, "q_gm": 39.82, "q_trail": "20.5亿 -> 23.99亿 -> 28.23亿", "bucket": "rejected", "verdict": "❌ 矮墙压顶(楼层1.53xATR)", "has_profile": false}, {"sym": "sh600030", "code": "600030", "name": "中信证券", "price": 25.2, "pe": 10.44, "mv_yi": 3937.32, "atr": 0.48, "lo20": 24.61, "lo20_day": "2026-11-27", "ceil_floor": 25.63, "room_atr": 2.11, "left_zone": "无解", "left_stop": null, "left_rr": null, "dist_left_pct": null, "right_trig": 27.72, "right_rr": 6.92, "q_ded": 76.22, "q_qoq": -43.1, "q_gm": null, "q_trail": "102.03亿 -> 134.07亿 -> 76.22亿", "bucket": "rejected", "verdict": "❌ 矮墙压顶(楼层2.11xATR) + 单季环比-43.1%", "has_profile": false}, {"sym": "sh600031", "code": "600031", "name": "三一重工", "price": 18.37, "pe": 18.2, "mv_yi": 1689.12, "atr": 0.6, "lo20": 17.83, "lo20_day": "2026-11-24", "ceil_floor": 18.38, "room_atr": 0.9, "left_zone": "无解", "left_stop": null, "left_rr": null, "dist_left_pct": null, "right_trig": 19.01, "right_rr": 3.8, "q_ded": 20.42, "q_qoq": -23.5, "q_gm": 28.43, "q_trail": "20.13亿 -> 26.69亿 -> 20.42亿", "bucket": "rejected", "verdict": "❌ 矮墙压顶(楼层0.9xATR) + 单季环比-23.5%", "has_profile": false}, {"sym": "sh600036", "code": "600036", "name": "招商银行", "price": 42.79, "pe": 7.06, "mv_yi": 10791.57, "atr": 0.81, "lo20": 41.43, "lo20_day": "2026-12-04", "ceil_floor": 44.08, "room_atr": 3.28, "left_zone": "41.76–43.92", "left_stop": 41.1, "left_rr": 2.18, "dist_left_pct": 2.6, "right_trig": 43.0, "right_rr": 6.37, "q_ded": 400.09, "q_qoq": 3.8, "q_gm": null, "q_trail": "377.95亿 -> 385.44亿 -> 400.09亿", "bucket": "sub_watch", "verdict": "🟡 左侧有空间·金融/低毛利代工", "has_profile": false}, {"sym": "sh600089", "code": "600089", "name": "特变电工", "price": 18.02, "pe": 22.55, "mv_yi": 904.65, "atr": 0.42, "lo20": 17.37, "lo20_day": "2026-11-20", "ceil_floor": 18.12, "room_atr": 1.77, "left_zone": "无解", "left_stop": null, "left_rr": null, "dist_left_pct": null, "right_trig": null, "right_rr": null, "q_ded": 11.63, "q_qoq": -4.1, "q_gm": 19.55, "q_trail": "14.61亿 -> 12.13亿 -> 11.63亿", "bucket": "rejected", "verdict": "❌ 矮墙压顶(楼层1.77xATR) + 单季环比-4.1%", "has_profile": false}, {"sym": "sh600160", "code": "600160", "name": "巨化股份", "price": 23.71, "pe": 16.18, "mv_yi": 640.11, "atr": 1.62, "lo20": 22.6, "lo20_day": "2026-11-27", "ceil_floor": 26.33, "room_atr": 2.3, "left_zone": "无解", "left_stop": null, "left_rr": null, "dist_left_pct": null, "right_trig": 25.61, "right_rr": 4.08, "q_ded": 7.49, "q_qoq": -48.8, "q_gm": 25.51, "q_trail": "11.64亿 -> 14.64亿 -> 7.49亿", "bucket": "rejected", "verdict": "❌ 矮墙压顶(楼层2.3xATR) + 单季环比-48.8%", "has_profile": false}, {"sym": "sh600176", "code": "600176", "name": "中国巨石", "price": 27.89, "pe": 18.41, "mv_yi": 1116.47, "atr": 1.71, "lo20": 25.24, "lo20_day": "2026-11-23", "ceil_floor": 26.49, "room_atr": 0.73, "left_zone": "无解", "left_stop": null, "left_rr": null, "dist_left_pct": null, "right_trig": 31.1, "right_rr": 9.39, "q_ded": 24.06, "q_qoq": 47.4, "q_gm": 51.24, "q_trail": "12.76亿 -> 16.32亿 -> 24.06亿", "bucket": "right_vac", "verdict": "🚀 右侧越峰+58%纯真空 (>7:1)", "has_profile": true}, {"sym": "sh600183", "code": "600183", "name": "生益科技", "price": 64.1, "pe": 20.44, "mv_yi": 1556.99, "atr": 4.99, "lo20": 56.66, "lo20_day": "2026-11-23", "ceil_floor": 61.01, "room_atr": 0.87, "left_zone": "60.29–61.65", "left_stop": 56.21, "left_rr": 2.02, "dist_left_pct": -3.8, "right_trig": null, "right_rr": null, "q_ded": 34.72, "q_qoq": 90.2, "q_gm": 41.63, "q_trail": "10.83亿 -> 18.25亿 -> 34.72亿", "bucket": "left_pass", "verdict": "✅ 左侧真真空主力 (G163)", "has_profile": true}, {"sym": "sh600188", "code": "600188", "name": "兖矿能源", "price": 16.63, "pe": 12.8, "mv_yi": 1669.13, "atr": 0.55, "lo20": 15.77, "lo20_day": "2026-12-07", "ceil_floor": 16.89, "room_atr": 2.03, "left_zone": "无解", "left_stop": null, "left_rr": null, "dist_left_pct": null, "right_trig": null, "right_rr": null, "q_ded": 39.37, "q_qoq": 11.0, "q_gm": 37.55, "q_trail": "10.6亿 -> 35.47亿 -> 39.37亿", "bucket": "rejected", "verdict": "❌ 矮墙压顶(楼层2.03xATR)", "has_profile": false}, {"sym": "sh600206", "code": "600206", "name": "有研新材", "price": 41.24, "pe": 123.48, "mv_yi": 349.12, "atr": 3.17, "lo20": 35.29, "lo20_day": "2026-11-17", "ceil_floor": 38.93, "room_atr": 1.15, "left_zone": "无解", "left_stop": null, "left_rr": null, "dist_left_pct": null, "right_trig": 45.36, "right_rr": 2.24, "q_ded": 0.74, "q_qoq": -3.9, "q_gm": 9.92, "q_trail": "0.66亿 -> 0.77亿 -> 0.74亿", "bucket": "rejected", "verdict": "❌ 矮墙压顶(楼层1.15xATR) + 估值PE 123.48x + 单季环比-3.9%", "has_profile": false}, {"sym": "sh600299", "code": "600299", "name": "安迪苏", "price": 8.34, "pe": 14.03, "mv_yi": 256.85, "atr": 0.27, "lo20": 7.33, "lo20_day": "2026-11-27", "ceil_floor": 8.39, "room_atr": 3.85, "left_zone": "7.33–7.59", "left_stop": 7.27, "left_rr": 2.06, "dist_left_pct": -9.0, "right_trig": 8.47, "right_rr": 3.75, "q_ded": 7.61, "q_qoq": 24.5, "q_gm": 33.72, "q_trail": "3.02亿 -> 6.11亿 -> 7.61亿", "bucket": "right_vac", "verdict": "🚀 右侧站上 8.47 进真空 (3.75:1)", "has_profile": false}, {"sym": "sh600301", "code": "600301", "name": "华锡有色", "price": 45.72, "pe": 24.51, "mv_yi": 289.21, "atr": 1.1, "lo20": 42.82, "lo20_day": "2026-11-17", "ceil_floor": 44.97, "room_atr": 1.96, "left_zone": "无解", "left_stop": null, "left_rr": null, "dist_left_pct": null, "right_trig": 47.09, "right_rr": 5.72, "q_ded": 3.37, "q_qoq": 0.3, "q_gm": 40.99, "q_trail": "1.82亿 -> 3.36亿 -> 3.37亿", "bucket": "right_vac", "verdict": "🚀 右侧站上 47.09 进真空 (5.72:1)", "has_profile": false}, {"sym": "sh600312", "code": "600312", "name": "平高电气", "price": 23.94, "pe": 23.73, "mv_yi": 324.85, "atr": 0.9, "lo20": 20.37, "lo20_day": "2026-11-13", "ceil_floor": 21.67, "room_atr": 1.44, "left_zone": "无解", "left_stop": null, "left_rr": null, "dist_left_pct": null, "right_trig": 23.7, "right_rr": 3.16, "q_ded": 4.15, "q_qoq": 6.1, "q_gm": 30.09, "q_trail": "4.07亿 -> 3.91亿 -> 4.15亿", "bucket": "right_vac", "verdict": "🚀 右侧站上 23.7 进真空 (3.16:1)", "has_profile": false}, {"sym": "sh600406", "code": "600406", "name": "国电南瑞", "price": 24.76, "pe": 23.86, "mv_yi": 1988.66, "atr": 0.49, "lo20": 22.82, "lo20_day": "2026-11-12", "ceil_floor": 24.56, "room_atr": 3.55, "left_zone": "22.82–23.19", "left_stop": 22.64, "left_rr": 2.04, "dist_left_pct": -6.3, "right_trig": 24.51, "right_rr": 6.0, "q_ded": 17.8, "q_qoq": -22.0, "q_gm": 25.63, "q_trail": "6.42亿 -> 22.83亿 -> 17.8亿", "bucket": "rejected", "verdict": "❌ 单季环比-22.0%", "has_profile": false}, {"sym": "sh600460", "code": "600460", "name": "士兰微", "price": 23.99, "pe": 68.45, "mv_yi": 399.21, "atr": 1.32, "lo20": 20.07, "lo20_day": "2026-11-26", "ceil_floor": 24.05, "room_atr": 3.0, "left_zone": "20.07–20.79", "left_stop": 19.53, "left_rr": 2.05, "dist_left_pct": -13.3, "right_trig": 24.11, "right_rr": 5.61, "q_ded": 1.08, "q_qoq": -4.4, "q_gm": 17.48, "q_trail": "1.58亿 -> 1.13亿 -> 1.08亿", "bucket": "rejected", "verdict": "❌ 估值PE 68.45x + 单季环比-4.4%", "has_profile": false}, {"sym": "sh600487", "code": "600487", "name": "亨通光电", "price": 38.31, "pe": 14.61, "mv_yi": 944.87, "atr": 2.6, "lo20": 33.88, "lo20_day": "2026-11-26", "ceil_floor": 38.67, "room_atr": 1.84, "left_zone": "无解", "left_stop": null, "left_rr": null, "dist_left_pct": null, "right_trig": null, "right_rr": null, "q_ded": 29.97, "q_qoq": 48.5, "q_gm": 24.72, "q_trail": "11.33亿 -> 20.18亿 -> 29.97亿", "bucket": "rejected", "verdict": "❌ 矮墙压顶(楼层1.84xATR)", "has_profile": true}, {"sym": "sh600522", "code": "600522", "name": "中天科技", "price": 22.4, "pe": 16.75, "mv_yi": 764.5, "atr": 1.22, "lo20": 20.57, "lo20_day": "2026-11-26", "ceil_floor": 22.01, "room_atr": 1.18, "left_zone": "无解", "left_stop": null, "left_rr": null, "dist_left_pct": null, "right_trig": 24.3, "right_rr": 9.3, "q_ded": 15.78, "q_qoq": 13.8, "q_gm": 18.88, "q_trail": "8.25亿 -> 13.87亿 -> 15.78亿", "bucket": "right_vac", "verdict": "🚀 右侧越峰+58%纯真空 (>7:1)", "has_profile": true}, {"sym": "sh600549", "code": "600549", "name": "厦门钨业", "price": 32.88, "pe": 13.88, "mv_yi": 522.0, "atr": 2.14, "lo20": 29.99, "lo20_day": "2026-11-26", "ceil_floor": 33.36, "room_atr": 1.57, "left_zone": "无解", "left_stop": null, "left_rr": null, "dist_left_pct": null, "right_trig": null, "right_rr": null, "q_ded": 9.7, "q_qoq": 1.1, "q_gm": 18.55, "q_trail": "10.97亿 -> 9.59亿 -> 9.7亿", "bucket": "rejected", "verdict": "❌ 矮墙压顶(楼层1.57xATR)", "has_profile": false}, {"sym": "sh600570", "code": "600570", "name": "恒生电子", "price": 23.36, "pe": 32.78, "mv_yi": 443.05, "atr": 1.01, "lo20": 18.16, "lo20_day": "2026-11-26", "ceil_floor": 20.2, "room_atr": 2.02, "left_zone": "无解", "left_stop": null, "left_rr": null, "dist_left_pct": null, "right_trig": 23.13, "right_rr": 2.75, "q_ded": 2.87, "q_qoq": 111.0, "q_gm": 71.02, "q_trail": "0.73亿 -> 1.36亿 -> 2.87亿", "bucket": "right_vac", "verdict": "🚀 右侧站上 23.13 进真空 (2.75:1)", "has_profile": false}, {"sym": "sh600584", "code": "600584", "name": "长电科技", "price": 56.1, "pe": 45.04, "mv_yi": 1003.86, "atr": 3.69, "lo20": 46.46, "lo20_day": "2026-11-26", "ceil_floor": 53.27, "room_atr": 1.85, "left_zone": "无解", "left_stop": null, "left_rr": null, "dist_left_pct": null, "right_trig": 61.43, "right_rr": 2.82, "q_ded": 7.53, "q_qoq": 38.4, "q_gm": 17.48, "q_trail": "2.65亿 -> 5.44亿 -> 7.53亿", "bucket": "rejected", "verdict": "❌ 矮墙压顶(楼层1.85xATR) + 估值PE 45.04x", "has_profile": false}, {"sym": "sh600595", "code": "600595", "name": "中孚实业", "price": 4.61, "pe": 5.48, "mv_yi": 184.76, "atr": 0.17, "lo20": 4.44, "lo20_day": "2026-11-25", "ceil_floor": 4.65, "room_atr": 1.27, "left_zone": "4.60–4.74", "left_stop": 4.4, "left_rr": 2.37, "dist_left_pct": 2.8, "right_trig": 4.59, "right_rr": 4.99, "q_ded": 10.26, "q_qoq": -1.7, "q_gm": 23.4, "q_trail": "8.78亿 -> 10.44亿 -> 10.26亿", "bucket": "sub_watch", "verdict": "🟡 边缘压线 (2.37:1)·需核细项", "has_profile": false}, {"sym": "sh600703", "code": "600703", "name": "三安光电", "price": 7.86, "pe": -69.74, "mv_yi": 392.14, "atr": 0.46, "lo20": 7.19, "lo20_day": "2026-11-26", "ceil_floor": 8.24, "room_atr": 2.25, "left_zone": "无解", "left_stop": null, "left_rr": null, "dist_left_pct": null, "right_trig": null, "right_rr": null, "q_ded": -1.8, "q_qoq": null, "q_gm": 13.69, "q_trail": "-1.79亿 -> -3.25亿 -> -1.8亿", "bucket": "rejected", "verdict": "❌ 矮墙压顶(楼层2.25xATR) + 估值PE -69.74x", "has_profile": false}, {"sym": "sh600745", "code": "600745", "name": "*ST闻泰", "price": 10.47, "pe": -1.27, "mv_yi": 138.27, "atr": 0.64, "lo20": 8.55, "lo20_day": "2026-11-23", "ceil_floor": 10.24, "room_atr": 2.63, "left_zone": "8.55–8.69", "left_stop": 8.08, "left_rr": 2.02, "dist_left_pct": -17.0, "right_trig": null, "right_rr": null, "q_ded": -3.47, "q_qoq": null, "q_gm": 22.95, "q_trail": "-1.9亿 -> -2.52亿 -> -3.47亿", "bucket": "rejected", "verdict": "❌ 估值PE -1.27x", "has_profile": false}, {"sym": "sh600909", "code": "600909", "name": "华安证券", "price": 6.43, "pe": 6.09, "mv_yi": 323.06, "atr": 0.23, "lo20": 6.0, "lo20_day": "2026-11-26", "ceil_floor": 6.6, "room_atr": 2.58, "left_zone": "6.00–6.02", "left_stop": 5.8, "left_rr": 2.08, "dist_left_pct": -6.4, "right_trig": null, "right_rr": null, "q_ded": 29.77, "q_qoq": 80.2, "q_gm": null, "q_trail": "4.3亿 -> 16.52亿 -> 29.77亿", "bucket": "sub_watch", "verdict": "🟡 左侧有空间·金融/低毛利代工", "has_profile": false}, {"sym": "sh601100", "code": "601100", "name": "恒立液压", "price": 103.85, "pe": 49.71, "mv_yi": 1392.44, "atr": 5.35, "lo20": 83.3, "lo20_day": "2026-11-27", "ceil_floor": 90.05, "room_atr": 1.26, "left_zone": "无解", "left_stop": null, "left_rr": null, "dist_left_pct": null, "right_trig": 109.56, "right_rr": 2.46, "q_ded": 7.78, "q_qoq": -5.1, "q_gm": 40.19, "q_trail": "5.57亿 -> 8.2亿 -> 7.78亿", "bucket": "rejected", "verdict": "❌ 矮墙压顶(楼层1.26xATR) + 估值PE 49.71x + 单季环比-5.1%", "has_profile": false}, {"sym": "sh601101", "code": "601101", "name": "昊华能源", "price": 10.75, "pe": 13.17, "mv_yi": 154.8, "atr": 0.41, "lo20": 9.91, "lo20_day": "2026-12-07", "ceil_floor": 10.57, "room_atr": 1.6, "left_zone": "无解", "left_stop": null, "left_rr": null, "dist_left_pct": null, "right_trig": null, "right_rr": null, "q_ded": 4.7, "q_qoq": 10.3, "q_gm": 52.8, "q_trail": "3.22亿 -> 4.26亿 -> 4.7亿", "bucket": "rejected", "verdict": "❌ 矮墙压顶(楼层1.6xATR)", "has_profile": false}, {"sym": "sh601138", "code": "601138", "name": "工业富联", "price": 37.46, "pe": 13.98, "mv_yi": 7433.6, "atr": 2.4, "lo20": 35.01, "lo20_day": "2026-11-17", "ceil_floor": 46.14, "room_atr": 4.63, "left_zone": "35.01–38.09", "left_stop": 34.73, "left_rr": 2.03, "dist_left_pct": 1.7, "right_trig": 37.09, "right_rr": 3.02, "q_ded": 164.65, "q_qoq": 29.3, "q_gm": 6.99, "q_trail": "102.5亿 -> 127.35亿 -> 164.65亿", "bucket": "sub_watch", "verdict": "🟡 左侧有空间·金融/低毛利代工", "has_profile": true}, {"sym": "sh601168", "code": "601168", "name": "西部矿业", "price": 25.53, "pe": 8.13, "mv_yi": 608.38, "atr": 1.21, "lo20": 23.61, "lo20_day": "2026-11-19", "ceil_floor": 25.14, "room_atr": 1.27, "left_zone": "无解", "left_stop": null, "left_rr": null, "dist_left_pct": null, "right_trig": null, "right_rr": null, "q_ded": 26.07, "q_qoq": 0.2, "q_gm": 24.59, "q_trail": "16.07亿 -> 26.03亿 -> 26.07亿", "bucket": "rejected", "verdict": "❌ 矮墙压顶(楼层1.27xATR)", "has_profile": false}, {"sym": "sh601179", "code": "601179", "name": "中国西电", "price": 10.21, "pe": 35.24, "mv_yi": 523.35, "atr": 0.38, "lo20": 9.6, "lo20_day": "2026-11-27", "ceil_floor": 10.75, "room_atr": 3.04, "left_zone": "9.60–9.83", "left_stop": 9.47, "left_rr": 2.02, "dist_left_pct": -3.7, "right_trig": null, "right_rr": null, "q_ded": 4.47, "q_qoq": 22.1, "q_gm": 23.99, "q_trail": "3.7亿 -> 3.66亿 -> 4.47亿", "bucket": "sub_watch", "verdict": "🟡 边缘压线 (2.02:1)·需核细项", "has_profile": false}, {"sym": "sh601208", "code": "601208", "name": "东材科技", "price": 28.76, "pe": 65.16, "mv_yi": 290.53, "atr": 2.19, "lo20": 25.11, "lo20_day": "2026-11-26", "ceil_floor": 29.37, "room_atr": 1.95, "left_zone": "无解", "left_stop": null, "left_rr": null, "dist_left_pct": null, "right_trig": null, "right_rr": null, "q_ded": 1.24, "q_qoq": 6.9, "q_gm": 17.92, "q_trail": "1.08亿 -> 1.16亿 -> 1.24亿", "bucket": "rejected", "verdict": "❌ 矮墙压顶(楼层1.95xATR) + 估值PE 65.16x", "has_profile": false}, {"sym": "sh601288", "code": "601288", "name": "农业银行", "price": 7.38, "pe": 8.42, "mv_yi": 25828.75, "atr": 0.23, "lo20": 7.17, "lo20_day": "2026-11-12", "ceil_floor": 8.04, "room_atr": 3.79, "left_zone": "7.26–7.37", "left_stop": 7.11, "left_rr": 2.11, "dist_left_pct": -0.1, "right_trig": 7.82, "right_rr": 4.08, "q_ded": 913.77, "q_qoq": 27.7, "q_gm": null, "q_trail": "748.67亿 -> 715.82亿 -> 913.77亿", "bucket": "sub_watch", "verdict": "🟡 左侧有空间·金融/低毛利代工", "has_profile": false}, {"sym": "sh601601", "code": "601601", "name": "中国太保", "price": 33.33, "pe": 7.25, "mv_yi": 3206.46, "atr": 0.92, "lo20": 30.6, "lo20_day": "2026-11-13", "ceil_floor": 31.6, "room_atr": 1.08, "left_zone": "31.21–31.33", "left_stop": 30.36, "left_rr": 2.28, "dist_left_pct": -6.0, "right_trig": 33.16, "right_rr": 4.32, "q_ded": 56.55, "q_qoq": -72.1, "q_gm": null, "q_trail": "95.19亿 -> 202.65亿 -> 56.55亿", "bucket": "rejected", "verdict": "❌ 单季环比-72.1%", "has_profile": false}, {"sym": "sh601899", "code": "601899", "name": "紫金矿业", "price": 24.59, "pe": 9.15, "mv_yi": 6538.68, "atr": 1.04, "lo20": 22.56, "lo20_day": "2026-11-20", "ceil_floor": 24.36, "room_atr": 1.73, "left_zone": "无解", "left_stop": null, "left_rr": null, "dist_left_pct": null, "right_trig": null, "right_rr": null, "q_ded": 178.08, "q_qoq": -9.0, "q_gm": 39.93, "q_trail": "184.59亿 -> 195.76亿 -> 178.08亿", "bucket": "rejected", "verdict": "❌ 矮墙压顶(楼层1.73xATR) + 单季环比-9.0%", "has_profile": true}, {"sym": "sh601958", "code": "601958", "name": "金钼股份", "price": 15.96, "pe": 13.33, "mv_yi": 514.97, "atr": 0.78, "lo20": 14.47, "lo20_day": "2026-11-27", "ceil_floor": 16.08, "room_atr": 2.08, "left_zone": "无解", "left_stop": null, "left_rr": null, "dist_left_pct": null, "right_trig": 16.76, "right_rr": 4.38, "q_ded": 12.52, "q_qoq": 41.1, "q_gm": 48.44, "q_trail": "8.8亿 -> 8.87亿 -> 12.52亿", "bucket": "right_vac", "verdict": "🚀 右侧站上 16.76 进真空 (4.38:1)", "has_profile": false}, {"sym": "sh601995", "code": "601995", "name": "中金公司", "price": 25.9, "pe": 12.47, "mv_yi": 2054.23, "atr": 0.7, "lo20": 24.92, "lo20_day": "2026-11-26", "ceil_floor": 27.15, "room_atr": 3.19, "left_zone": "24.92–25.32", "left_stop": 24.66, "left_rr": 2.19, "dist_left_pct": -2.2, "right_trig": null, "right_rr": null, "q_ded": 50.62, "q_qoq": 12.6, "q_gm": null, "q_trail": "35.38亿 -> 44.97亿 -> 50.62亿", "bucket": "sub_watch", "verdict": "🟡 左侧有空间·金融/低毛利代工", "has_profile": false}, {"sym": "sh603132", "code": "603132", "name": "金徽股份", "price": 15.2, "pe": 17.64, "mv_yi": 148.66, "atr": 0.8, "lo20": 13.09, "lo20_day": "2026-11-26", "ceil_floor": 16.43, "room_atr": 4.17, "left_zone": "13.09–13.98", "left_stop": 12.99, "left_rr": 2.06, "dist_left_pct": -8.0, "right_trig": null, "right_rr": null, "q_ded": 2.34, "q_qoq": 15.8, "q_gm": 70.39, "q_trail": "2.01亿 -> 2.02亿 -> 2.34亿", "bucket": "sub_watch", "verdict": "🟡 边缘压线 (2.06:1)·需核细项", "has_profile": false}, {"sym": "sh603186", "code": "603186", "name": "华正新材", "price": 134.18, "pe": 20.75, "mv_yi": 210.38, "atr": 12.54, "lo20": 110.55, "lo20_day": "2026-11-26", "ceil_floor": 139.12, "room_atr": 2.28, "left_zone": "无解", "left_stop": null, "left_rr": null, "dist_left_pct": null, "right_trig": null, "right_rr": null, "q_ded": 6.27, "q_qoq": 357.7, "q_gm": 36.06, "q_trail": "0.29亿 -> 1.37亿 -> 6.27亿", "bucket": "rejected", "verdict": "❌ 矮墙压顶(楼层2.28xATR)", "has_profile": false}, {"sym": "sh603501", "code": "603501", "name": "豪威集团", "price": 73.98, "pe": 29.72, "mv_yi": 931.27, "atr": 4.28, "lo20": 70.9, "lo20_day": "2026-12-08", "ceil_floor": 84.81, "room_atr": 3.25, "left_zone": "70.90–74.30", "left_stop": 70.23, "left_rr": 2.04, "dist_left_pct": 0.4, "right_trig": null, "right_rr": null, "q_ded": 9.64, "q_qoq": 53.7, "q_gm": 30.0, "q_trail": "6.16亿 -> 6.27亿 -> 9.64亿", "bucket": "left_pass", "verdict": "⚠️ 量化真空·问询函排雷暂缓", "has_profile": true}, {"sym": "sh603650", "code": "603650", "name": "彤程新材", "price": 49.47, "pe": 57.31, "mv_yi": 338.45, "atr": 3.63, "lo20": 43.28, "lo20_day": "2026-11-26", "ceil_floor": 48.03, "room_atr": 1.31, "left_zone": "无解", "left_stop": null, "left_rr": null, "dist_left_pct": null, "right_trig": null, "right_rr": null, "q_ded": 1.29, "q_qoq": -29.9, "q_gm": 22.99, "q_trail": "1.77亿 -> 1.84亿 -> 1.29亿", "bucket": "rejected", "verdict": "❌ 矮墙压顶(楼层1.31xATR) + 估值PE 57.31x + 单季环比-29.9%", "has_profile": false}, {"sym": "sh603659", "code": "603659", "name": "璞泰来", "price": 17.27, "pe": 12.56, "mv_yi": 368.64, "atr": 0.76, "lo20": 16.91, "lo20_day": "2026-11-26", "ceil_floor": 18.44, "room_atr": 2.01, "left_zone": "无解", "left_stop": null, "left_rr": null, "dist_left_pct": null, "right_trig": null, "right_rr": null, "q_ded": 8.07, "q_qoq": 22.8, "q_gm": 29.39, "q_trail": "6.55亿 -> 6.57亿 -> 8.07亿", "bucket": "rejected", "verdict": "❌ 矮墙压顶(楼层2.01xATR)", "has_profile": false}, {"sym": "sh603986", "code": "603986", "name": "兆易创新", "price": 220.79, "pe": 13.36, "mv_yi": 1554.3, "atr": 15.09, "lo20": 194.0, "lo20_day": "2026-11-26", "ceil_floor": 215.77, "room_atr": 1.44, "left_zone": "无解", "left_stop": null, "left_rr": null, "dist_left_pct": null, "right_trig": null, "right_rr": null, "q_ded": 45.51, "q_qoq": 31.0, "q_gm": 70.32, "q_trail": "14.1亿 -> 34.73亿 -> 45.51亿", "bucket": "rejected", "verdict": "❌ 矮墙压顶(楼层1.44xATR)", "has_profile": true}, {"sym": "sh603993", "code": "603993", "name": "洛阳钼业", "price": 12.36, "pe": 8.79, "mv_yi": 2644.34, "atr": 0.58, "lo20": 11.26, "lo20_day": "2026-11-20", "ceil_floor": 12.8, "room_atr": 2.67, "left_zone": "11.26–11.40", "left_stop": 10.85, "left_rr": 2.02, "dist_left_pct": -7.8, "right_trig": 13.78, "right_rr": 6.82, "q_ded": 77.3, "q_qoq": -4.8, "q_gm": 21.26, "q_trail": "74.86亿 -> 81.2亿 -> 77.3亿", "bucket": "sub_watch", "verdict": "🟡 边缘压线 (2.02:1)·需核细项", "has_profile": false}, {"sym": "sh605117", "code": "605117", "name": "德业股份", "price": 67.68, "pe": 16.91, "mv_yi": 861.76, "atr": 3.72, "lo20": 68.0, "lo20_day": "2026-12-08", "ceil_floor": 76.31, "room_atr": 2.23, "left_zone": "无解", "left_stop": null, "left_rr": null, "dist_left_pct": null, "right_trig": null, "right_rr": null, "q_ded": 14.23, "q_qoq": 0.1, "q_gm": 34.51, "q_trail": "11.47亿 -> 14.22亿 -> 14.23亿", "bucket": "rejected", "verdict": "❌ 矮墙压顶(楼层2.23xATR)", "has_profile": false}, {"sym": "sz000021", "code": "000021", "name": "深科技", "price": 26.18, "pe": 33.8, "mv_yi": 414.93, "atr": 1.56, "lo20": 22.77, "lo20_day": "2026-11-26", "ceil_floor": 27.52, "room_atr": 3.04, "left_zone": "22.77–23.77", "left_stop": 22.29, "left_rr": 2.01, "dist_left_pct": -9.2, "right_trig": 27.62, "right_rr": 5.3, "q_ded": 3.05, "q_qoq": -15.7, "q_gm": 17.86, "q_trail": "1.43亿 -> 3.62亿 -> 3.05亿", "bucket": "rejected", "verdict": "❌ 单季环比-15.7%", "has_profile": false}, {"sym": "sz000063", "code": "000063", "name": "中兴通讯", "price": 27.26, "pe": 29.94, "mv_yi": 1303.99, "atr": 1.0, "lo20": 25.43, "lo20_day": "2026-11-25", "ceil_floor": 27.87, "room_atr": 2.43, "left_zone": "25.43–25.43", "left_stop": 24.48, "left_rr": 2.03, "dist_left_pct": -6.7, "right_trig": null, "right_rr": null, "q_ded": 5.93, "q_qoq": -53.9, "q_gm": 24.56, "q_trail": "9.36亿 -> 12.85亿 -> 5.93亿", "bucket": "rejected", "verdict": "❌ 单季环比-53.9%", "has_profile": false}, {"sym": "sz000400", "code": "000400", "name": "许继电气", "price": 26.2, "pe": 30.8, "mv_yi": 266.86, "atr": 0.86, "lo20": 23.8, "lo20_day": "2026-11-13", "ceil_floor": 25.93, "room_atr": 2.47, "left_zone": "23.80–23.80", "left_stop": 22.98, "left_rr": 2.06, "dist_left_pct": -9.2, "right_trig": 26.46, "right_rr": 3.69, "q_ded": 1.73, "q_qoq": -41.6, "q_gm": 18.79, "q_trail": "1.07亿 -> 2.96亿 -> 1.73亿", "bucket": "rejected", "verdict": "❌ 单季环比-41.6%", "has_profile": false}, {"sym": "sz000408", "code": "000408", "name": "藏格矿业", "price": 61.87, "pe": 13.46, "mv_yi": 970.69, "atr": 2.41, "lo20": 58.0, "lo20_day": "2026-11-25", "ceil_floor": 62.04, "room_atr": 1.68, "left_zone": "无解", "left_stop": null, "left_rr": null, "dist_left_pct": null, "right_trig": null, "right_rr": null, "q_ded": 25.19, "q_qoq": 18.3, "q_gm": 68.8, "q_trail": "15.76亿 -> 21.3亿 -> 25.19亿", "bucket": "rejected", "verdict": "❌ 矮墙压顶(楼层1.68xATR)", "has_profile": false}, {"sym": "sz000528", "code": "000528", "name": "柳    工", "price": 7.6, "pe": 10.52, "mv_yi": 155.28, "atr": 0.22, "lo20": 7.32, "lo20_day": "2026-12-07", "ceil_floor": 7.86, "room_atr": 2.46, "left_zone": "7.32–7.32", "left_stop": 7.11, "left_rr": 2.04, "dist_left_pct": -3.7, "right_trig": 8.28, "right_rr": 4.52, "q_ded": 2.02, "q_qoq": -46.3, "q_gm": 22.65, "q_trail": "5.59亿 -> 3.76亿 -> 2.02亿", "bucket": "rejected", "verdict": "❌ 单季环比-46.3%", "has_profile": false}, {"sym": "sz000807", "code": "000807", "name": "云铝股份", "price": 20.57, "pe": 5.38, "mv_yi": 713.36, "atr": 0.7, "lo20": 20.01, "lo20_day": "2026-11-25", "ceil_floor": 20.97, "room_atr": 1.37, "left_zone": "20.81–21.13", "left_stop": 19.85, "left_rr": 2.97, "dist_left_pct": 2.7, "right_trig": 20.78, "right_rr": 5.33, "q_ded": 39.17, "q_qoq": -3.7, "q_gm": 32.43, "q_trail": "35.53亿 -> 40.66亿 -> 39.17亿", "bucket": "sub_watch", "verdict": "🟡 边缘压线 (2.97:1)·需核细项", "has_profile": false}, {"sym": "sz000933", "code": "000933", "name": "神火股份", "price": 21.46, "pe": 6.03, "mv_yi": 482.64, "atr": 0.75, "lo20": 20.71, "lo20_day": "2026-11-25", "ceil_floor": 21.7, "room_atr": 1.32, "left_zone": "21.46–22.04", "left_stop": 20.54, "left_rr": 2.32, "dist_left_pct": 2.7, "right_trig": null, "right_rr": null, "q_ded": 26.99, "q_qoq": 7.4, "q_gm": 39.01, "q_trail": "22.72亿 -> 25.14亿 -> 26.99亿", "bucket": "left_pass", "verdict": "🔒 量化3.2:1·与紫金同源冻结", "has_profile": true}, {"sym": "sz000960", "code": "000960", "name": "锡业股份", "price": 21.1, "pe": 12.44, "mv_yi": 347.19, "atr": 1.25, "lo20": 18.6, "lo20_day": "2026-11-25", "ceil_floor": 21.31, "room_atr": 2.17, "left_zone": "无解", "left_stop": null, "left_rr": null, "dist_left_pct": null, "right_trig": null, "right_rr": null, "q_ded": 10.8, "q_qoq": -1.3, "q_gm": 13.02, "q_trail": "8.52亿 -> 10.94亿 -> 10.8亿", "bucket": "rejected", "verdict": "❌ 矮墙压顶(楼层2.17xATR) + 单季环比-1.3%", "has_profile": false}, {"sym": "sz000973", "code": "000973", "name": "佛塑科技", "price": 9.06, "pe": 17.04, "mv_yi": 222.72, "atr": 0.41, "lo20": 8.37, "lo20_day": "2026-11-26", "ceil_floor": 9.31, "room_atr": 2.32, "left_zone": "无解", "left_stop": null, "left_rr": null, "dist_left_pct": null, "right_trig": null, "right_rr": null, "q_ded": 4.04, "q_qoq": 11.6, "q_gm": 34.88, "q_trail": "0.98亿 -> 3.62亿 -> 4.04亿", "bucket": "rejected", "verdict": "❌ 矮墙压顶(楼层2.32xATR)", "has_profile": false}, {"sym": "sz001309", "code": "001309", "name": "德明利", "price": 175.93, "pe": 5.91, "mv_yi": 558.72, "atr": 11.78, "lo20": 154.01, "lo20_day": "2026-11-26", "ceil_floor": 182.51, "room_atr": 2.42, "left_zone": "154.01–154.01", "left_stop": 142.82, "left_rr": 2.02, "dist_left_pct": -12.5, "right_trig": null, "right_rr": null, "q_ded": 27.26, "q_qoq": 3.6, "q_gm": 32.89, "q_trail": "33.34亿 -> 26.32亿 -> 27.26亿", "bucket": "sub_watch", "verdict": "🟡 边缘压线 (2.02:1)·需核细项", "has_profile": true}, {"sym": "sz002028", "code": "002028", "name": "思源电气", "price": 99.12, "pe": 23.21, "mv_yi": 780.24, "atr": 6.35, "lo20": 98.73, "lo20_day": "2026-11-27", "ceil_floor": 111.46, "room_atr": 2.01, "left_zone": "无解", "left_stop": null, "left_rr": null, "dist_left_pct": null, "right_trig": null, "right_rr": null, "q_ded": 9.16, "q_qoq": 1.1, "q_gm": 30.88, "q_trail": "4.93亿 -> 9.06亿 -> 9.16亿", "bucket": "rejected", "verdict": "❌ 矮墙压顶(楼层2.01xATR)", "has_profile": false}, {"sym": "sz002049", "code": "002049", "name": "紫光国微", "price": 51.95, "pe": 35.92, "mv_yi": 438.06, "atr": 2.62, "lo20": 45.38, "lo20_day": "2026-11-26", "ceil_floor": 51.23, "room_atr": 2.23, "left_zone": "无解", "left_stop": null, "left_rr": null, "dist_left_pct": null, "right_trig": null, "right_rr": null, "q_ded": 2.14, "q_qoq": -50.9, "q_gm": 54.61, "q_trail": "2.72亿 -> 4.36亿 -> 2.14亿", "bucket": "rejected", "verdict": "❌ 矮墙压顶(楼层2.23xATR) + 单季环比-50.9%", "has_profile": false}, {"sym": "sz002050", "code": "002050", "name": "三花智控", "price": 33.28, "pe": 36.02, "mv_yi": 1400.43, "atr": 1.99, "lo20": 30.6, "lo20_day": "2026-11-26", "ceil_floor": 35.03, "room_atr": 2.23, "left_zone": "无解", "left_stop": null, "left_rr": null, "dist_left_pct": null, "right_trig": 35.61, "right_rr": 2.15, "q_ded": 10.18, "q_qoq": -12.4, "q_gm": 28.89, "q_trail": "9.86亿 -> 11.62亿 -> 10.18亿", "bucket": "rejected", "verdict": "❌ 矮墙压顶(楼层2.23xATR) + 单季环比-12.4%", "has_profile": false}, {"sym": "sz002156", "code": "002156", "name": "通富微电", "price": 43.12, "pe": 20.1, "mv_yi": 687.25, "atr": 2.84, "lo20": 35.89, "lo20_day": "2026-11-26", "ceil_floor": 44.46, "room_atr": 3.01, "left_zone": "35.89–37.61", "left_stop": 34.91, "left_rr": 2.01, "dist_left_pct": -12.8, "right_trig": 48.08, "right_rr": 5.07, "q_ded": 6.3, "q_qoq": 9.4, "q_gm": 16.68, "q_trail": "1.72亿 -> 5.76亿 -> 6.3亿", "bucket": "left_pass", "verdict": "⏳ 左侧远端深坑备选 (-13%)", "has_profile": true}, {"sym": "sz002245", "code": "002245", "name": "蔚蓝锂芯", "price": 9.88, "pe": 16.2, "mv_yi": 168.96, "atr": 0.48, "lo20": 9.11, "lo20_day": "2026-11-26", "ceil_floor": 10.44, "room_atr": 2.77, "left_zone": "9.11–9.26", "left_stop": 8.8, "left_rr": 2.03, "dist_left_pct": -6.3, "right_trig": null, "right_rr": null, "q_ded": 2.97, "q_qoq": -3.3, "q_gm": 22.97, "q_trail": "1.95亿 -> 3.07亿 -> 2.97亿", "bucket": "sub_watch", "verdict": "🟡 边缘压线 (2.03:1)·需核细项", "has_profile": false}, {"sym": "sz002281", "code": "002281", "name": "光迅科技", "price": 106.12, "pe": 58.1, "mv_yi": 878.37, "atr": 8.31, "lo20": 76.43, "lo20_day": "2026-11-23", "ceil_floor": 105.33, "room_atr": 3.48, "left_zone": "76.43–84.07", "left_stop": 75.82, "left_rr": 2.06, "dist_left_pct": -20.8, "right_trig": null, "right_rr": null, "q_ded": 7.04, "q_qoq": 107.1, "q_gm": 25.51, "q_trail": "2.28亿 -> 3.4亿 -> 7.04亿", "bucket": "rejected", "verdict": "❌ 估值PE 58.1x", "has_profile": false}, {"sym": "sz002371", "code": "002371", "name": "北方华创", "price": 527.53, "pe": 66.4, "mv_yi": 3840.17, "atr": 34.58, "lo20": 472.0, "lo20_day": "2026-11-26", "ceil_floor": 562.33, "room_atr": 2.61, "left_zone": "472.00–477.66", "left_stop": 444.81, "left_rr": 2.04, "dist_left_pct": -9.5, "right_trig": null, "right_rr": null, "q_ded": 19.8, "q_qoq": 15.5, "q_gm": 38.33, "q_trail": "16.27亿 -> 17.14亿 -> 19.8亿", "bucket": "rejected", "verdict": "❌ 估值PE 66.4x", "has_profile": false}, {"sym": "sz002409", "code": "002409", "name": "雅克科技", "price": 86.03, "pe": 39.44, "mv_yi": 409.44, "atr": 6.25, "lo20": 71.22, "lo20_day": "2026-11-26", "ceil_floor": 87.51, "room_atr": 2.6, "left_zone": "71.22–72.36", "left_stop": 66.42, "left_rr": 2.02, "dist_left_pct": -15.9, "right_trig": 92.91, "right_rr": 6.15, "q_ded": 2.88, "q_qoq": 0.7, "q_gm": 32.04, "q_trail": "2.44亿 -> 2.86亿 -> 2.88亿", "bucket": "rejected", "verdict": "❌ 估值PE 39.44x", "has_profile": false}, {"sym": "sz002415", "code": "002415", "name": "海康威视", "price": 35.32, "pe": 18.2, "mv_yi": 3237.03, "atr": 0.89, "lo20": 32.7, "lo20_day": "2026-11-27", "ceil_floor": 34.49, "room_atr": 2.0, "left_zone": "34.79–34.79", "left_stop": 32.44, "left_rr": 2.03, "dist_left_pct": -1.5, "right_trig": 34.97, "right_rr": 4.71, "q_ded": 49.84, "q_qoq": -1.6, "q_gm": 49.05, "q_trail": "26.48亿 -> 50.64亿 -> 49.84亿", "bucket": "sub_watch", "verdict": "🟡 边缘压线 (2.03:1)·需核细项", "has_profile": false}, {"sym": "sz002463", "code": "002463", "name": "沪电股份", "price": 78.25, "pe": 22.5, "mv_yi": 1513.7, "atr": 6.31, "lo20": 71.77, "lo20_day": "2026-11-17", "ceil_floor": 81.04, "room_atr": 1.47, "left_zone": "无解", "left_stop": null, "left_rr": null, "dist_left_pct": null, "right_trig": null, "right_rr": null, "q_ded": 26.8, "q_qoq": 64.2, "q_gm": 44.02, "q_trail": "11.63亿 -> 16.32亿 -> 26.8亿", "bucket": "rejected", "verdict": "❌ 矮墙压顶(楼层1.47xATR)", "has_profile": true}, {"sym": "sz002472", "code": "002472", "name": "双环传动", "price": 41.25, "pe": 27.33, "mv_yi": 350.62, "atr": 2.48, "lo20": 34.52, "lo20_day": "2026-11-26", "ceil_floor": 38.71, "room_atr": 1.69, "left_zone": "无解", "left_stop": null, "left_rr": null, "dist_left_pct": null, "right_trig": 43.93, "right_rr": 2.13, "q_ded": 3.11, "q_qoq": 12.7, "q_gm": 26.78, "q_trail": "2.58亿 -> 2.76亿 -> 3.11亿", "bucket": "right_vac", "verdict": "🚀 右侧站上 43.93 进真空 (2.13:1)", "has_profile": false}, {"sym": "sz002532", "code": "002532", "name": "天山铝业", "price": 10.19, "pe": 5.97, "mv_yi": 471.67, "atr": 0.35, "lo20": 9.42, "lo20_day": "2026-11-25", "ceil_floor": 10.02, "room_atr": 1.71, "left_zone": "无解", "left_stop": null, "left_rr": null, "dist_left_pct": null, "right_trig": null, "right_rr": null, "q_ded": 22.39, "q_qoq": 19.9, "q_gm": 37.8, "q_trail": "21.99亿 -> 18.68亿 -> 22.39亿", "bucket": "rejected", "verdict": "❌ 矮墙压顶(楼层1.71xATR)", "has_profile": false}, {"sym": "sz002602", "code": "002602", "name": "世纪华通", "price": 10.88, "pe": 10.58, "mv_yi": 801.93, "atr": 0.4, "lo20": 10.2, "lo20_day": "2026-11-27", "ceil_floor": 10.85, "room_atr": 1.61, "left_zone": "10.77–10.85", "left_stop": 10.12, "left_rr": 2.1, "dist_left_pct": -0.3, "right_trig": null, "right_rr": null, "q_ded": 20.97, "q_qoq": -9.8, "q_gm": 73.8, "q_trail": "19.78亿 -> 23.25亿 -> 20.97亿", "bucket": "sub_watch", "verdict": "🟡 边缘压线 (2.1:1)·需核细项", "has_profile": false}, {"sym": "sz002636", "code": "002636", "name": "金安国纪", "price": 49.11, "pe": 17.42, "mv_yi": 357.52, "atr": 4.15, "lo20": 45.22, "lo20_day": "2026-11-26", "ceil_floor": 52.12, "room_atr": 1.66, "left_zone": "无解", "left_stop": null, "left_rr": null, "dist_left_pct": null, "right_trig": null, "right_rr": null, "q_ded": 11.63, "q_qoq": 109.5, "q_gm": 50.93, "q_trail": "2.15亿 -> 5.55亿 -> 11.63亿", "bucket": "rejected", "verdict": "❌ 矮墙压顶(楼层1.66xATR)", "has_profile": false}, {"sym": "sz002747", "code": "002747", "name": "埃斯顿", "price": 27.61, "pe": 128.82, "mv_yi": 267.36, "atr": 1.72, "lo20": 23.77, "lo20_day": "2026-11-23", "ceil_floor": 27.52, "room_atr": 2.18, "left_zone": "无解", "left_stop": null, "left_rr": null, "dist_left_pct": null, "right_trig": null, "right_rr": null, "q_ded": 0.46, "q_qoq": -9.8, "q_gm": 33.64, "q_trail": "0.19亿 -> 0.51亿 -> 0.46亿", "bucket": "rejected", "verdict": "❌ 矮墙压顶(楼层2.18xATR) + 估值PE 128.82x + 单季环比-9.8%", "has_profile": false}, {"sym": "sz002756", "code": "002756", "name": "永兴材料", "price": 31.63, "pe": 11.31, "mv_yi": 170.52, "atr": 1.41, "lo20": 29.88, "lo20_day": "2026-11-23", "ceil_floor": 32.74, "room_atr": 2.04, "left_zone": "无解", "left_stop": null, "left_rr": null, "dist_left_pct": null, "right_trig": null, "right_rr": null, "q_ded": 3.93, "q_qoq": -9.2, "q_gm": 24.65, "q_trail": "4.81亿 -> 4.33亿 -> 3.93亿", "bucket": "rejected", "verdict": "❌ 矮墙压顶(楼层2.04xATR) + 单季环比-9.2%", "has_profile": false}, {"sym": "sz002812", "code": "002812", "name": "恩捷股份", "price": 39.88, "pe": 19.34, "mv_yi": 391.23, "atr": 2.03, "lo20": 38.35, "lo20_day": "2026-11-27", "ceil_floor": 43.29, "room_atr": 2.43, "left_zone": "38.35–38.35", "left_stop": 36.42, "left_rr": 2.03, "dist_left_pct": -3.8, "right_trig": null, "right_rr": null, "q_ded": 9.76, "q_qoq": 66.0, "q_gm": 36.59, "q_trail": "2.61亿 -> 5.88亿 -> 9.76亿", "bucket": "sub_watch", "verdict": "🟡 边缘压线 (2.03:1)·需核细项", "has_profile": false}, {"sym": "sz002837", "code": "002837", "name": "英维克", "price": 35.47, "pe": 92.34, "mv_yi": 453.87, "atr": 2.41, "lo20": 30.0, "lo20_day": "2026-11-26", "ceil_floor": 35.41, "room_atr": 2.25, "left_zone": "无解", "left_stop": null, "left_rr": null, "dist_left_pct": null, "right_trig": null, "right_rr": null, "q_ded": 1.81, "q_qoq": 6.5, "q_gm": 27.83, "q_trail": "0.05亿 -> 1.7亿 -> 1.81亿", "bucket": "rejected", "verdict": "❌ 矮墙压顶(楼层2.25xATR) + 估值PE 92.34x", "has_profile": false}, {"sym": "sz002850", "code": "002850", "name": "科达利", "price": 147.25, "pe": 20.02, "mv_yi": 421.72, "atr": 9.83, "lo20": 136.01, "lo20_day": "2026-11-26", "ceil_floor": 158.03, "room_atr": 2.24, "left_zone": "无解", "left_stop": null, "left_rr": null, "dist_left_pct": null, "right_trig": null, "right_rr": null, "q_ded": 5.8, "q_qoq": 23.9, "q_gm": 21.06, "q_trail": "4.49亿 -> 4.68亿 -> 5.8亿", "bucket": "rejected", "verdict": "❌ 矮墙压顶(楼层2.24xATR)", "has_profile": false}];
+
+let currentSym = FEATURED[0].sym;
+let currentBucket = "core";
+
+function computeAuditJS(item, buy, stop) {
+  const atr = item.atr;
+  const slip = 0.25 * atr;
+  const lo20 = item.lo20;
+  const hi20 = item.hi20;
+  const reb20 = (buy / lo20 - 1.0) * 100.0;
+  const isBreakout = buy >= hi20 * 0.995;
+
+  // Find nearest real ceiling above buy
+  const cands = [];
+  if (item.post_res && item.post_res >= buy * 1.03) {
+    cands.push({ name: "本轮反弹近顶天花板", px: item.post_res });
+  }
+  if (item.swing25_res && item.swing25_res >= buy * 1.03) {
+    cands.push({ name: "近25日波段顶阻力", px: item.swing25_res });
+  }
+  for (const pk of item.peaks) {
+    if (pk.px >= buy * 1.015) {
+      cands.push({ name: `250日首道筹码主峰(占${pk.band_pct}%)`, px: pk.px });
+      break;
+    }
+  }
+  let ceiling, ceilName;
+  if (cands.length === 0) {
+    ceiling = Math.max(item.hi60 || hi20, +(buy * 1.15).toFixed(2));
+    ceilName = "上方无历史筹码主峰 (60日前高真空目标)";
+  } else {
+    cands.sort((a, b) => a.px - b.px);
+    ceiling = cands[0].px;
+    ceilName = cands[0].name;
+  }
+
+  const reward = ceiling - buy;
+  const rawRisk = buy - stop;
+  const netRisk = rawRisk + slip;
+  const netRR = (rawRisk > 0 && netRisk > 0) ? (reward / netRisk) : 0;
+  const rawRR = rawRisk > 0 ? (reward / rawRisk) : 0;
+  const atrMult = atr > 0 ? (rawRisk / atr) : 0;
+  const nearBox = (lo20 < buy) && ((buy - lo20) / buy <= 0.14);
+  const insideSupport = nearBox && (stop > lo20 * 1.008);
+
+  const fails = [];
+  const warns = [];
+  if (stop >= buy) fails.push("止损价必须低于买入价");
+  if (reb20 >= 22.0 && !isBreakout) fails.push(`距20日真底(${lo20})已涨+${reb20.toFixed(1)}%且未破前高(${hi20})，属右肩追高`);
+  else if (reb20 >= 15.0 && !isBreakout) warns.push(`距20日底已弹+${reb20.toFixed(1)}%`);
+
+  if (netRR < 2.0) fails.push(`对第一阻力(${ceiling.toFixed(2)})含滑点净赔率仅 ${netRR.toFixed(2)}:1 (<2.0硬闸)`);
+  if (atrMult < 0.85) fails.push(`止损过窄(${atrMult.toFixed(2)}×ATR < 0.85×)，易被噪音扫损`);
+  if (insideSupport) fails.push(`假止损：止损(${stop.toFixed(2)})塞在20日真底(${lo20})上方内部骗赔率`);
+
+  const qs = item.quarters || [];
+  if (qs.length > 0) {
+    const lastQ = qs[qs.length - 1];
+    if (lastQ.q_gm_pct !== null && lastQ.q_gm_pct < 12.0) {
+      warns.push(`低毛利代工体质(${lastQ.q_gm_pct}% < 12%)`);
+    }
+    if (qs.length >= 3 && qs[2].q_gm_pct < qs[1].q_gm_pct && qs[1].q_gm_pct < qs[0].q_gm_pct) {
+      warns.push("单季毛利率连续两季下滑");
+    }
+  }
+  if (item.sym === "sh603501") {
+    warns.push("12/05收购事项收上交所监管问询函未决");
+  }
+
+  return { ceiling, ceilName, reward, rawRisk, netRisk, slip, netRR, rawRR, reb20, atrMult, insideSupport, fails, warns };
+}
+
+function renderSvg(item, buy, stop, audit) {
+  const svg = document.getElementById("profileSvg");
+  const W = 680, H = 390;
+  const padL = 62, padR = 26, padT = 22, padB = 30;
+  const plotW = W - padL - padR;
+  const plotH = H - padT - padB;
+
+  const bins = item.bins;
+  const pxs = bins.map(b => b[0]);
+  const minP = Math.min(...pxs, stop * 0.96, item.lo20 * 0.96);
+  const maxP = Math.max(...pxs, audit.ceiling * 1.05, buy * 1.12);
+  const maxChip = Math.max(...bins.map(b => b[1]), 3.5);
+
+  const yOf = p => padT + plotH - ((p - minP) / (maxP - minP)) * plotH;
+  const wOf = c => (c / maxChip) * (plotW * 0.72);
+
+  let out = [];
+  // Background frame
+  out.push(`<rect x="${padL}" y="${padT}" width="${plotW}" height="${plotH}" fill="none" stroke="var(--line)" stroke-width="1"/>`);
+
+  // Vacuum or reward zone band [buy -> ceiling]
+  const yBuy = yOf(buy);
+  const yCeil = yOf(audit.ceiling);
+  const yStop = yOf(stop);
+  const yLo20 = yOf(item.lo20);
+  const yNow = yOf(item.price);
+
+  if (audit.ceiling > buy) {
+    const bandColor = audit.netRR >= 2.0 ? "var(--vacuum-bg)" : "var(--warn-bg)";
+    out.push(`<rect x="${padL}" y="${Math.min(yBuy, yCeil)}" width="${plotW}" height="${Math.abs(yBuy - yCeil)}" fill="${bandColor}"/>`);
+  }
+  if (buy > stop) {
+    out.push(`<rect x="${padL}" y="${Math.min(yBuy, yStop)}" width="${plotW}" height="${Math.abs(yBuy - yStop)}" fill="var(--up-bg)"/>`);
+  }
+
+  // Price grid ticks
+  const nTicks = 7;
+  for (let i = 0; i <= nTicks; i++) {
+    const pv = minP + (maxP - minP) * (i / nTicks);
+    const yy = yOf(pv);
+    out.push(`<line x1="${padL}" y1="${yy}" x2="${W - padR}" y2="${yy}" stroke="var(--line)" stroke-dasharray="2,3" stroke-width="0.7"/>`);
+    out.push(`<text x="${padL - 7}" y="${yy + 4}" text-anchor="end" font-size="11" font-family="var(--font-mono)" fill="var(--ink-muted)">${pv.toFixed(1)}</text>`);
+  }
+
+  // Chip horizontal bars
+  const barH = Math.max(2.2, Math.min(7.5, plotH / (bins.length * 1.15)));
+  for (const [px, rawPct, smPct] of bins) {
+    const yy = yOf(px);
+    const bw = wOf(rawPct);
+    const isPeakWall = Math.abs(px - audit.ceiling) / audit.ceiling <= 0.025 && px > buy;
+    const fill = isPeakWall ? "var(--wall)" : (px > buy && px < audit.ceiling ? "var(--vacuum)" : "var(--chip-bar)");
+    const op = isPeakWall ? "0.88" : (px > buy && px < audit.ceiling ? "0.45" : "0.52");
+    out.push(`<rect x="${padL + 1}" y="${yy - barH/2}" width="${Math.max(1, bw)}" height="${barH}" fill="${fill}" opacity="${op}"/>`);
+  }
+
+  // Key horizontal structural lines
+  const drawLine = (px, label, color, dash, alignRight, dy= -5) => {
+    if (px < minP || px > maxP) return;
+    const yy = yOf(px);
+    out.push(`<line x1="${padL}" y1="${yy}" x2="${W - padR}" y2="${yy}" stroke="${color}" stroke-width="1.6" ${dash ? `stroke-dasharray="${dash}"` : ""}/>`);
+    const tx = alignRight ? (W - padR - 6) : (padL + 8);
+    const anchor = alignRight ? "end" : "start";
+    out.push(`<text x="${tx}" y="${yy + dy}" text-anchor="${anchor}" font-size="11.5" font-weight="600" font-family="var(--font-sans)" fill="${color}">${label}</text>`);
+  };
+
+  drawLine(audit.ceiling, `第一阻力墙 ${audit.ceiling.toFixed(2)} (${audit.ceilName})`, "var(--wall)", "", true, -5);
+  drawLine(item.price, `午盘现价 ${item.price.toFixed(2)}`, "var(--ink-sec)", "4,3", false, -5);
+  drawLine(buy, `拟买限价 ${buy.toFixed(2)}`, "var(--vacuum)", "", true, -5);
+  drawLine(item.lo20, `20日真底 ${item.lo20.toFixed(2)} (${item.lo20_day.slice(5)})`, "var(--ink-muted)", "2,2", false, 13);
+  drawLine(stop, `收盘硬止损 <${stop.toFixed(2)}`, "var(--up)", "", true, 14);
+
+  out.push(`<text x="${padL}" y="${H - 6}" font-size="11" fill="var(--ink-muted)">横向柱长 = 250日换手衰减各价位筹码密度(%) ｜ 青色带 = 净上行真空间 ｜ 浅红带 = 硬止损风险距</text>`);
+  svg.innerHTML = out.join("");
+}
+
+function updateWorkbench() {
+  const item = FEATURED.find(x => x.sym === currentSym) || FEATURED[0];
+  const buySlider = document.getElementById("buySlider");
+  const stopSlider = document.getElementById("stopSlider");
+  const buy = parseFloat(buySlider.value);
+  const stop = parseFloat(stopSlider.value);
+
+  document.getElementById("buyVal").textContent = buy.toFixed(2) + " 元";
+  document.getElementById("stopVal").textContent = "< " + stop.toFixed(2) + " 元";
+
+  const audit = computeAuditJS(item, buy, stop);
+  renderSvg(item, buy, stop, audit);
+
+  const banner = document.getElementById("verdictBanner");
+  if (audit.fails.length > 0) {
+    banner.className = "verdict-banner reject";
+    banner.innerHTML = `<span>❌ REJECT · 硬闸未过禁买</span><span class="mono">净 R:R = ${audit.netRR.toFixed(2)} : 1</span>`;
+  } else if (audit.warns.length > 0) {
+    banner.className = "verdict-banner warn";
+    banner.innerHTML = `<span>🟡 PASS (带黄牌风险提示)</span><span class="mono">净 R:R = ${audit.netRR.toFixed(2)} : 1</span>`;
+  } else {
+    banner.className = "verdict-banner pass";
+    banner.innerHTML = `<span>✅ PASS · 全绿真真空买点</span><span class="mono">净 R:R = ${audit.netRR.toFixed(2)} : 1</span>`;
+  }
+
+  const qs = item.quarters || [];
+  const qStr = qs.map(q => `${q.date.slice(2,7)}:${q.q_ded_yi}亿` + (q.qoq_pct !== null ? `(${q.qoq_pct >= 0 ? '+' : ''}${q.qoq_pct}%)` : "")).join(" → ");
+  const gmStr = qs.filter(q => q.q_gm_pct !== null).map(q => `${q.q_gm_pct}%`).join(" → ");
+
+  const gl = document.getElementById("gateList");
+  gl.innerHTML = [
+    [`标的 / 估值`, `<span class="mono">${item.name} (${item.sym}) ｜ 现 ${item.price.toFixed(2)} ｜ PE ${item.pe || '--'}x</span>`],
+    [`距20日真底涨幅`, `<span class="mono">${audit.reb20 >= 22 && buy < item.hi20*0.995 ? '❌ ' : '✅ '}较 ${item.lo20.toFixed(2)} (${item.lo20_day}) ${audit.reb20 >= 0 ? '+' : ''}${audit.reb20.toFixed(1)}%</span>`],
+    [`第一真实阻力墙`, `<span class="mono">${audit.ceiling.toFixed(2)}</span> <span style="font-size:11.5px;color:var(--ink-sec)">(${audit.ceilName})</span>`],
+    [`含滑点净盈亏比`, `<span class="mono">${audit.netRR >= 2.0 ? '✅' : '❌'} +${audit.reward.toFixed(2)} ÷ -${audit.netRisk.toFixed(2)} (含滑点${audit.slip.toFixed(2)}) = <strong>${audit.netRR.toFixed(2)} : 1</strong></span>`],
+    [`止损位置卫生`, `<span class="mono">${(audit.atrMult >= 0.85 && !audit.insideSupport) ? '✅' : '❌'} 距买价 ${audit.atrMult.toFixed(2)}×ATR[${item.atr}] ${audit.insideSupport ? '(⚠️悬在真底内侧!)' : '(真底外侧)'}</span>`],
+    [`单季扣非与毛利`, `<span class="mono" style="font-size:12px">${qStr || '--'} ｜ 毛利 ${gmStr || '--'}</span>`],
+  ].map(([k, v]) => `<li><span class="gate-k">${k}</span><span class="gate-v">${v}</span></li>`).join("");
+
+  const noteEl = document.getElementById("stockNote");
+  const issueHtml = audit.fails.length
+    ? `<div style="color:var(--up);font-weight:600;margin-bottom:4px">否决项：${audit.fails.join("；")}</div>`
+    : (audit.warns.length ? `<div style="color:var(--warn);font-weight:600;margin-bottom:4px">黄牌提示：${audit.warns.join("；")}</div>` : "");
+  noteEl.innerHTML = issueHtml + `<div>${item.note}</div>`;
+}
+
+function selectFeatured(sym) {
+  const item = FEATURED.find(x => x.sym === sym);
+  if (!item) return;
+  currentSym = sym;
+  document.querySelectorAll(".stock-btn").forEach(b => {
+    b.classList.toggle("active", b.dataset.sym === sym);
+  });
+
+  const buySlider = document.getElementById("buySlider");
+  const stopSlider = document.getElementById("stopSlider");
+  const minSlider = +(Math.min(item.lo20 * 0.78, item.default_stop * 0.90)).toFixed(2);
+  const maxSlider = +(Math.max(item.hi20 * 1.08, item.default_buy * 1.15, item.price * 1.15)).toFixed(2);
+  const step = item.price > 100 ? 0.5 : (item.price > 25 ? 0.1 : 0.02);
+
+  buySlider.min = minSlider; buySlider.max = maxSlider; buySlider.step = step;
+  stopSlider.min = minSlider; stopSlider.max = maxSlider; stopSlider.step = step;
+  buySlider.value = item.default_buy;
+  stopSlider.value = item.default_stop;
+
+  updateWorkbench();
+  document.querySelector(".workbench").scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
+function renderTable() {
+  const q = document.getElementById("searchInput").value.trim().toLowerCase();
+  const coreSet = new Set(["sh600183", "sz002156", "sh603501", "sz000933", "sh600176", "sh600522"]);
+
+  let rows = TABLE_ROWS.filter(r => {
+    if (q) {
+      return r.sym.includes(q) || r.name.toLowerCase().includes(q);
+    }
+    if (currentBucket === "all") return true;
+    if (currentBucket === "core") return coreSet.has(r.sym);
+    return r.bucket === currentBucket;
+  });
+
+  const orderRank = { "left_pass": 1, "right_vac": 2, "sub_watch": 3, "rejected": 4 };
+  rows.sort((a, b) => {
+    if (orderRank[a.bucket] !== orderRank[b.bucket]) return orderRank[a.bucket] - orderRank[b.bucket];
+    return (b.room_atr || 0) - (a.room_atr || 0);
+  });
+
+  const tb = document.getElementById("scanTbody");
+  tb.innerHTML = rows.map(r => {
+    const bCls = r.bucket === "left_pass" ? (r.verdict.startsWith("✅") ? "b-pass" : "b-warn")
+      : (r.bucket === "right_vac" ? "b-vac" : (r.bucket === "sub_watch" ? "b-warn" : "b-reject"));
+    const leftTxt = r.left_stop
+      ? `<span class="mono">${r.left_zone}</span><br><span class="mono" style="font-size:11.5px;color:var(--ink-muted)">止损&lt;${r.left_stop.toFixed(2)} (${r.left_rr}x)</span>`
+      : `<span style="color:var(--ink-muted)">当前箱内无解</span>`;
+    const rightTxt = r.right_trig
+      ? `<span class="mono">≥${r.right_trig.toFixed(2)} (${r.right_rr}x)</span>`
+      : `<span style="color:var(--ink-muted)">—</span>`;
+    const qoqTxt = r.q_qoq !== null && r.q_qoq !== undefined ? `(${r.q_qoq >= 0 ? '+' : ''}${r.q_qoq}%)` : "";
+    const clickAttr = r.has_profile ? `class="clickable" onclick="selectFeatured('${r.sym}')"` : "";
+    const chartIcon = r.has_profile ? ` <span title="点击在顶部剖面仪查看筹码图" style="color:var(--vacuum);font-size:12px">📊剖面</span>` : "";
+
+    return `<tr ${clickAttr}>
+      <td><strong>${r.name}</strong>${chartIcon}<br><span class="mono" style="font-size:12px;color:var(--ink-muted)">${r.sym}</span></td>
+      <td class="num-r mono">${r.price.toFixed(2)}</td>
+      <td class="num-r mono">${r.lo20.toFixed(2)} → ${r.ceil_floor.toFixed(2)}</td>
+      <td class="num-r mono" style="color:${r.room_atr >= 3.0 ? 'var(--down)' : (r.room_atr < 2.0 ? 'var(--up)' : 'var(--ink)')}">${r.room_atr.toFixed(2)}×ATR</td>
+      <td class="num-r">${leftTxt}</td>
+      <td class="num-r">${rightTxt}</td>
+      <td class="num-r mono">${r.pe || '--'}x / ${r.q_gm !== null && r.q_gm !== undefined ? r.q_gm + '%' : '--'}</td>
+      <td class="mono" style="font-size:12px">${r.q_trail || '--'} <strong>${qoqTxt}</strong></td>
+      <td><span class="badge ${bCls}">${r.verdict}</span></td>
+    </tr>`;
+  }).join("");
+}
+
+// Init tabs & listeners
+(function init() {
+  const ft = document.getElementById("featuredTabs");
+  ft.innerHTML = FEATURED.map(f =>
+    `<button type="button" class="stock-btn" data-sym="${f.sym}">${f.name} <span style="opacity:0.75;font-size:11px">${f.tag.split('·')[0]}</span></button>`
+  ).join("");
+  ft.addEventListener("click", e => {
+    const btn = e.target.closest(".stock-btn");
+    if (btn) selectFeatured(btn.dataset.sym);
+  });
+
+  document.getElementById("buySlider").addEventListener("input", updateWorkbench);
+  document.getElementById("stopSlider").addEventListener("input", updateWorkbench);
+
+  document.getElementById("bucketTabs").addEventListener("click", e => {
+    const btn = e.target.closest(".tab-btn");
+    if (!btn) return;
+    currentBucket = btn.dataset.bucket;
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b === btn));
+    renderTable();
+  });
+  document.getElementById("searchInput").addEventListener("input", renderTable);
+
+  document.getElementById("themeBtn").addEventListener("click", () => {
+    const cur = document.documentElement.getAttribute("data-theme");
+    const next = cur === "dark" ? "light" : "dark";
+    document.documentElement.setAttribute("data-theme", next);
+    document.getElementById("themeBtn").textContent = next === "dark" ? "切换浅色图纸" : "切换暗色测绘图";
+  });
+
+  selectFeatured(FEATURED[0].sym);
+  renderTable();
+})();
+</script>
+</body>
+</html>

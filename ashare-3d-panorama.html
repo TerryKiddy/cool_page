@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<!-- ashare-3d-panorama-v2 -->
+<!-- ashare-3d-panorama-v3 -->
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<meta name="generator" content="ashare-3d-panorama-v2" />
+<meta name="generator" content="ashare-3d-panorama-v3" />
 <title>A股全市场 · 31行业量价三维观测台</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -36,25 +36,25 @@
   }
 
   body.light {
-    /* Warm Gallery Paper & Ink Blueprint */
-    --bg-center: #f7f4ee;
-    --bg-edge: #e9e4da;
-    --panel: rgba(250, 248, 243, 0.84);
-    --panel-strong: rgba(253, 251, 247, 0.96);
-    --hairline: rgba(28, 32, 38, 0.11);
-    --hairline-strong: rgba(28, 32, 38, 0.25);
-    --ink: #1b1f24;
-    --ink-2: #555e69;
-    --ink-3: #87909b;
-    --up: #c83e37;
-    --up-glow: rgba(200, 62, 55, 0.16);
-    --down: #1f875e;
-    --down-glow: rgba(31, 135, 94, 0.16);
-    --gold: #b57b12;
-    --gold-soft: rgba(181, 123, 18, 0.14);
-    --accent: #1b1f24;
-    --hover-bg: rgba(28, 32, 38, 0.055);
-    --shadow: 0 14px 38px rgba(24, 28, 34, 0.09);
+    /* Clean Gallery White & Ink Blueprint (Default) */
+    --bg-center: #ffffff;
+    --bg-edge: #f2f3f6;
+    --panel: rgba(255, 255, 255, 0.88);
+    --panel-strong: rgba(255, 255, 255, 0.97);
+    --hairline: rgba(24, 30, 38, 0.11);
+    --hairline-strong: rgba(24, 30, 38, 0.24);
+    --ink: #191e25;
+    --ink-2: #525c68;
+    --ink-3: #858f9b;
+    --up: #d13f39;
+    --up-glow: rgba(209, 63, 57, 0.16);
+    --down: #1f8d63;
+    --down-glow: rgba(31, 141, 99, 0.16);
+    --gold: #c28212;
+    --gold-soft: rgba(194, 130, 18, 0.14);
+    --accent: #191e25;
+    --hover-bg: rgba(24, 30, 38, 0.055);
+    --shadow: 0 12px 34px rgba(20, 26, 36, 0.07);
   }
 
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -416,7 +416,7 @@
   }
 </style>
 </head>
-<body>
+<body class="light">
 <div id="stage"></div>
 <div id="labels-layer"></div>
 
@@ -452,7 +452,7 @@
       <span class="search-kbd">/</span>
       <div id="search-results"></div>
     </div>
-    <button id="theme-toggle" class="theme-btn glass-frame" title="切换暗室/白昼观测台">白昼</button>
+    <button id="theme-toggle" class="theme-btn glass-frame" title="切换白昼/暗室观测台">暗室</button>
   </div>
   <div class="legend-card glass-frame">
     <div class="legend-head">
@@ -622,7 +622,7 @@ const MARKET_DATA = {"meta":{"trade_date":"2026-12-28","generated_at":"2026-12-2
     sort: 'group',
     zmode: 'zsz',
     density: 'all',
-    theme: 'dark', // Signature Default: Deep Mineral Obsidian Observatory
+    theme: 'light', // Default: Clean Gallery White
     kVal: 1.1,
     focusInd: -1,
     selectedId: -1,
@@ -657,20 +657,20 @@ const MARKET_DATA = {"meta":{"trade_date":"2026-12-28","generated_at":"2026-12-2
       isDark: 1.0,
     },
     light: {
-      fogColor: new THREE.Color('#efeae0'),
-      fogNear: 122,
-      fogFar: 260,
-      ringColor: new THREE.Color('#1d2228'),
-      upColor: new THREE.Color('#c83e37'),
-      downColor: new THREE.Color('#1f875e'),
+      fogColor: new THREE.Color('#f7f8fa'),
+      fogNear: 124,
+      fogFar: 265,
+      ringColor: new THREE.Color('#1d232a'),
+      upColor: new THREE.Color('#d13f39'),
+      downColor: new THREE.Color('#1f8d63'),
       flatColor: new THREE.Color('#808994'),
-      goldColor: new THREE.Color('#b57b12'),
-      planeColor: 0xfbf9f4,
-      planeOpacity: 0.62,
-      gridColor: 0xc9c2b5,
-      gridZeroColor: 0x8d867a,
-      laneEven: 0xe6e0d5,
-      laneOdd: 0xf6f3ec,
+      goldColor: new THREE.Color('#c28212'),
+      planeColor: 0xffffff,
+      planeOpacity: 0.70,
+      gridColor: 0xd0d6df,
+      gridZeroColor: 0x909aa8,
+      laneEven: 0xedf0f5,
+      laneOdd: 0xfafbfc,
       isDark: 0.0,
     },
   };
@@ -2013,7 +2013,7 @@ const MARKET_DATA = {"meta":{"trade_date":"2026-12-28","generated_at":"2026-12-2
   setCameraPreset('iso', true);
 
   const usp = new URLSearchParams(window.location.search);
-  if (usp.get('theme') === 'light') applyTheme('light');
+  if (usp.get('theme') === 'dark') applyTheme('dark');
   if (usp.get('layout') === 'arc') {
     state.layout = 'arc';
     document.querySelectorAll('#dock [data-group="layout"] .dock-btn').forEach(b => b.classList.toggle('active', b.dataset.val === 'arc'));
